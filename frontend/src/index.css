@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Space Grotesk", "Segoe UI", sans-serif;
+  --font-body: "Inter", "Segoe UI", sans-serif;
+
+  /* JalRakshak brand system: deep navy + ocean teal + amber alert accent.
+     Deliberately not purple/plum, not a generic SaaS indigo. */
+  --color-navy-950: #040b14;
+  --color-navy-900: #071526;
+  --color-navy-800: #0c2238;
+  --color-navy-700: #123049;
+  --color-navy-600: #1b4160;
+  --color-navy-500: #28577e;
+
+  --color-teal-50: #eafffb;
+  --color-teal-100: #cdfdf2;
+  --color-teal-200: #9bf5e4;
+  --color-teal-300: #5fe6cf;
+  --color-teal-400: #2fd0b8;
+  --color-teal-500: #14b39c;
+  --color-teal-600: #0c8f7f;
+  --color-teal-700: #0a7267;
+  --color-teal-800: #0b5a53;
+  --color-teal-900: #0b4642;
+
+  --color-amber-400: #ffc24b;
+  --color-amber-500: #ff9f1c;
+  --color-amber-600: #e8800a;
+
+  --color-coral-400: #ff8a7a;
+  --color-coral-500: #ff5c45;
+  --color-coral-600: #e5402a;
+}
+
+:root {
+  color-scheme: light;
+  --bg-app: #f3f8f8;
+  --bg-surface: #ffffff;
+  --bg-surface-raised: #ffffff;
+  --border-subtle: #dde9e8;
+  --text-primary: #06141f;
+  --text-secondary: #3f5f66;
+  --text-muted: #6b8a8f;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-app: #050d16;
+  --bg-surface: #0a1a29;
+  --bg-surface-raised: #0e2234;
+  --border-subtle: #16304a;
+  --text-primary: #eafdfa;
+  --text-secondary: #9fc3c8;
+  --text-muted: #5f8890;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg-app: #050d16;
+    --bg-surface: #0a1a29;
+    --bg-surface-raised: #0e2234;
+    --border-subtle: #16304a;
+    --text-primary: #eafdfa;
+    --text-secondary: #9fc3c8;
+    --text-muted: #5f8890;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-teal-300);
+  color: var(--color-navy-950);
+}
+
+.ripple-dot {
+  animation: ripple 2.4s ease-out infinite;
+}
+
+@keyframes ripple {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes flow {
+  0% {
+    stroke-dashoffset: 24;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.pipe-flow {
+  stroke-dasharray: 6 6;
+  animation: flow 1s linear infinite;
+}
