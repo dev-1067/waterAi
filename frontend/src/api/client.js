@@ -17,7 +17,7 @@ export function onUnauthorized(cb) {
   onUnauthorizedCb = cb;
 }
 
-const ANONYMOUS_PATHS = ["/auth/login", "/auth/register"];
+const ANONYMOUS_PATHS = ["/auth/login", "/auth/register", "/auth/demo-login"];
 
 async function request(path, options = {}) {
   const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
@@ -57,6 +57,8 @@ export const api = {
 
   login: (email, password) =>
     request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+
+  demoLogin: () => request("/auth/demo-login", { method: "POST", body: "{}" }),
 
   logout: () => request("/auth/logout", { method: "POST" }),
 

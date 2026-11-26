@@ -29,6 +29,8 @@ export const translations = {
     name: "Name",
     networkOverviewTitle: "Network Overview",
     networkOverviewSubtitle: "Live status of the monitored distribution network (EPANET Net3 benchmark).",
+    tryDemo: "Try the live demo",
+    tryDemoHint: "One click - no signup needed, instantly explore the dashboard.",
   },
   hi: {
     signIn: "साइन इन करें",
@@ -54,6 +56,8 @@ export const translations = {
     name: "नाम",
     networkOverviewTitle: "नेटवर्क अवलोकन",
     networkOverviewSubtitle: "निगरानी किए जा रहे जल वितरण नेटवर्क की लाइव स्थिति (EPANET Net3 बेंचमार्क)।",
+    tryDemo: "लाइव डेमो आज़माएं",
+    tryDemoHint: "एक क्लिक - साइनअप की ज़रूरत नहीं, तुरंत डैशबोर्ड देखें।",
   },
   mr: {
     signIn: "साइन इन करा",
@@ -79,5 +83,7 @@ export const translations = {
     name: "नाव",
     networkOverviewTitle: "नेटवर्क आढावा",
     networkOverviewSubtitle: "निरीक्षण केलेल्या पाणी वितरण नेटवर्कची थेट स्थिती (EPANET Net3 बेंचमार्क).",
+    tryDemo: "लाइव्ह डेमो वापरून पहा",
+    tryDemoHint: "एक क्लिक - साइनअपची गरज नाही, लगेच डॅशबोर्ड पहा.",
   },
 };

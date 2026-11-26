@@ -61,6 +61,15 @@ def login(req: LoginRequest):
     return {"token": token, "user": user}
 
 
+@app.post("/api/auth/demo-login")
+def demo_login():
+    try:
+        user, token = auth.demo_login()
+    except ValueError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    return {"token": token, "user": user}
+
+
 @app.post("/api/auth/logout")
 def logout(token: str = Depends(auth.get_current_token)):
     auth.logout(token)

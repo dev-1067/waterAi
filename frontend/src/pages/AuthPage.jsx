@@ -14,7 +14,7 @@ export default function AuthPage() {
   const [name, setName] = useState("");
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
-  const { login, register } = useAuth();
+  const { login, register, demoLogin } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -27,6 +27,19 @@ export default function AuthPage() {
       } else {
         await register(email, password, name);
       }
+      navigate("/app");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleTryDemo = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      await demoLogin();
       navigate("/app");
     } catch (err) {
       setError(err.message);
@@ -145,6 +158,21 @@ export default function AuthPage() {
               {busy ? "Please wait..." : mode === "login" ? t("signIn") : t("createAccount")}
             </button>
           </form>
+
+          <div className="my-5 flex items-center gap-3 text-xs text-[var(--text-muted)]">
+            <span className="h-px flex-1 bg-[var(--border-subtle)]" />
+            or
+            <span className="h-px flex-1 bg-[var(--border-subtle)]" />
+          </div>
+
+          <button
+            onClick={handleTryDemo}
+            disabled={busy}
+            className="w-full rounded-lg border border-teal-500/40 bg-teal-500/10 py-2.5 text-sm font-semibold text-teal-700 transition-colors hover:bg-teal-500/20 disabled:opacity-60 dark:text-teal-300"
+          >
+            {t("tryDemo")}
+          </button>
+          <p className="mt-2 text-center text-xs text-[var(--text-muted)]">{t("tryDemoHint")}</p>
 
           <Link to="/" className="mt-6 hidden text-center text-xs text-[var(--text-muted)] hover:underline md:block">
             ← Back to landing page

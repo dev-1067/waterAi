@@ -116,6 +116,26 @@ def login(email: str, password: str) -> tuple[dict, str]:
     return _public(user), token
 
 
+DEMO_EMAIL = "demo@jalrakshak.ai"
+DEMO_PASSWORD = "demo1234"
+DEMO_NAME = "Demo Operator"
+
+
+def demo_login() -> tuple[dict, str]:
+    """One-click 'Try the demo' entry point: logs into the fixed demo
+    account, creating it first if this is a fresh deployment with no
+    users yet. This is still a real login through the same register/login
+    code path - not a bypass - so it works identically to a normal account
+    everywhere else in the app."""
+    users = _load_users()
+    if DEMO_EMAIL not in users:
+        try:
+            return register(DEMO_EMAIL, DEMO_PASSWORD, DEMO_NAME)
+        except ValueError:
+            pass  # lost a race with another request creating it; fall through to login
+    return login(DEMO_EMAIL, DEMO_PASSWORD)
+
+
 def logout(token: str) -> None:
     _sessions.pop(token, None)
 

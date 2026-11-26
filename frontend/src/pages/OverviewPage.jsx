@@ -1,23 +1,30 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
 import { api } from "../api/client";
 import { useLanguage } from "../context/LanguageContext";
 import { IconGauge, IconMap, IconShieldCheck, IconAlert, IconPlay } from "../components/Icons";
 
-function Stat({ label, value, icon: Icon, accent = "teal" }) {
+function Stat({ label, value, icon: Icon, accent = "teal", delay = 0 }) {
   const accents = {
     teal: "text-teal-600 dark:text-teal-300 bg-teal-500/10",
     amber: "text-amber-600 dark:text-amber-400 bg-amber-500/10",
     coral: "text-coral-600 dark:text-coral-400 bg-coral-500/10",
   };
   return (
-    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, delay }}
+      whileHover={{ y: -3 }}
+      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition-shadow hover:shadow-lg hover:shadow-teal-500/10"
+    >
       <div className={`mb-3 inline-flex h-9 w-9 items-center justify-center rounded-xl ${accents[accent]}`}>
         <Icon />
       </div>
       <p className="font-display text-2xl font-semibold">{value}</p>
       <p className="text-xs text-[var(--text-secondary)]">{label}</p>
-    </div>
+    </motion.div>
   );
 }
 
@@ -58,14 +65,15 @@ export default function OverviewPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Junctions monitored" value={topology ? topology.nodes.length : "..."} icon={IconMap} />
-        <Stat label="Pressure sensors" value={topology ? topology.sensors.length : "..."} icon={IconGauge} />
-        <Stat label="Isolation zones" value={topology ? topology.num_zones : "..."} icon={IconShieldCheck} />
+        <Stat label="Junctions monitored" value={topology ? topology.nodes.length : "..."} icon={IconMap} delay={0} />
+        <Stat label="Pressure sensors" value={topology ? topology.sensors.length : "..."} icon={IconGauge} delay={0.06} />
+        <Stat label="Isolation zones" value={topology ? topology.num_zones : "..."} icon={IconShieldCheck} delay={0.12} />
         <Stat
           label="Confirmed-alarm precision"
           value={det ? `${(det.precision * 100).toFixed(0)}%` : "..."}
           icon={IconAlert}
           accent="amber"
+          delay={0.18}
         />
       </div>
 
