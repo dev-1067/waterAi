@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import {
   ResponsiveContainer,
   LineChart,
@@ -91,7 +92,12 @@ export default function SimulatePage() {
       )}
 
       {result && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <motion.div
+          key={result.detected_at_hour + "-" + result.ground_truth.leak_junction}
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="grid gap-4 lg:grid-cols-2">
           <div className="h-[420px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
             <NetworkMap
               topology={topology}
@@ -201,7 +207,7 @@ export default function SimulatePage() {
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
       )}
     </div>
   );

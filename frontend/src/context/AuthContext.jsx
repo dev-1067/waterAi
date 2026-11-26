@@ -41,6 +41,13 @@ export function AuthProvider({ children }) {
     return result.user;
   }, []);
 
+  const demoLogin = useCallback(async () => {
+    const result = await api.demoLogin();
+    setAuthToken(result.token);
+    setUser(result.user);
+    return result.user;
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await api.logout();
@@ -52,7 +59,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, checking, login, register, logout }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ user, checking, login, register, demoLogin, logout }}>{children}</AuthContext.Provider>
   );
 }
 
