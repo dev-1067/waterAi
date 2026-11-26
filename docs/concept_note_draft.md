@@ -132,5 +132,5 @@ proposed post-hackathon roadmap.
 
 ## 8. Repository & Demo
 
-- GitHub: *[link to be added once repository access is confirmed]*
+- GitHub: https://github.com/dev-1067/waterAi
 - Demo video (≤5 min): submitted alongside this concept note
