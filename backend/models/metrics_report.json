@@ -1,0 +1,75 @@
+{
+  "leak_detector": {
+    "val": {
+      "single_check": {
+        "accuracy": 0.8984242424242425,
+        "precision": 0.9447960618846695,
+        "recall": 0.7978028503562945,
+        "f1": 0.865099806825499
+      },
+      "confirmed_two_check_rule": {
+        "accuracy": 0.8413939393939394,
+        "precision": 0.9847022828900918,
+        "recall": 0.6211401425178147,
+        "f1": 0.7617660446062813
+      }
+    },
+    "test": {
+      "single_check": {
+        "accuracy": 0.8974545454545455,
+        "precision": 0.9434538970962812,
+        "recall": 0.803470715835141,
+        "f1": 0.8678537956888472
+      },
+      "confirmed_two_check_rule": {
+        "accuracy": 0.8411515151515152,
+        "precision": 0.9816061013907582,
+        "recall": 0.632827187274042,
+        "f1": 0.7695418974764794
+      }
+    }
+  },
+  "zone_localizer": {
+    "val": {
+      "accuracy": 0.556561757719715,
+      "f1_macro": 0.5613190394067831,
+      "n_rows": 6736
+    },
+    "test": {
+      "accuracy": 0.5554591467823572,
+      "f1_macro": 0.5587112797398744,
+      "n_rows": 6915
+    }
+  },
+  "junction_localizer": {
+    "val": {
+      "exact_junction_top1_accuracy": 0.11995249406175772,
+      "exact_junction_top5_accuracy": 0.37648456057007124,
+      "n_rows": 6736,
+      "n_classes_seen_in_train": 92
+    },
+    "test": {
+      "exact_junction_top1_accuracy": 0.12566883586406363,
+      "exact_junction_top5_accuracy": 0.37339117859725235,
+      "n_rows": 6915,
+      "n_classes_seen_in_train": 92
+    }
+  },
+  "generalization": {
+    "unseen_leak_sizes": {
+      "detection_accuracy": 0.9696363636363636,
+      "zone_accuracy": 0.5857783914394201,
+      "n_rows": 5500
+    },
+    "extra_noise": {
+      "detection_accuracy": 0.53,
+      "zone_accuracy": 0.3968321917808219,
+      "n_rows": 5500
+    },
+    "sensor_failure": {
+      "detection_accuracy": 0.899090909090909,
+      "zone_accuracy": 0.4954873646209386,
+      "n_rows": 5500
+    }
+  }
+}

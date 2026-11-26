@@ -1,0 +1,16 @@
+{
+  "demo@jalrakshak.ai": {
+    "id": "faf704e0-c40a-44b7-929b-f3ca554bd354",
+    "email": "demo@jalrakshak.ai",
+    "name": "Demo Operator",
+    "password_hash": "$2b$12$wLdJOkOo0Zo.UdU/NK0qD.AAnrUYs7X7E4cgSCOEoNTDW37WgDht.",
+    "created_at": 1795702962.0059724
+  },
+  "tester1795703072755@jalrakshak.ai": {
+    "id": "4c74eb42-98fb-4e14-8b89-b9e2048ffd03",
+    "email": "tester1795703072755@jalrakshak.ai",
+    "name": "Playwright Tester",
+    "password_hash": "$2b$12$ClryP6o2GMexpM3YRfNu4uJa8MyiwefRiMLfllrYOMvbsOJWiKpza",
+    "created_at": 1795703073.0441365
+  }
+}
