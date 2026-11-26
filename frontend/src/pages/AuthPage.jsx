@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import Mascot from "../components/Mascot";
+import LanguageSwitcher from "../components/LanguageSwitcher";
 import { IconDroplet } from "../components/Icons";
 
 export default function AuthPage() {
+  const { t } = useLanguage();
   const [mode, setMode] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -58,9 +61,15 @@ export default function AuthPage() {
 
       <div className="flex items-center justify-center p-8">
         <div className="w-full max-w-sm">
-          <Link to="/" className="mb-8 flex items-center gap-2 font-display text-lg font-semibold md:hidden">
-            <IconDroplet className="text-teal-500" /> JalRakshak AI
-          </Link>
+          <div className="mb-8 flex items-center justify-between md:hidden">
+            <Link to="/" className="flex items-center gap-2 font-display text-lg font-semibold">
+              <IconDroplet className="text-teal-500" /> JalRakshak AI
+            </Link>
+            <LanguageSwitcher />
+          </div>
+          <div className="mb-4 hidden justify-end md:flex">
+            <LanguageSwitcher />
+          </div>
 
           <div className="mb-6 flex rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
             {["login", "register"].map((m) => (
@@ -74,24 +83,22 @@ export default function AuthPage() {
                   mode === m ? "bg-teal-500 text-navy-950" : "text-[var(--text-secondary)]"
                 }`}
               >
-                {m === "login" ? "Sign in" : "Create account"}
+                {m === "login" ? t("signIn") : t("createAccount")}
               </button>
             ))}
           </div>
 
           <h2 className="font-display text-xl font-semibold">
-            {mode === "login" ? "Welcome back" : "Protect a network"}
+            {mode === "login" ? t("welcomeBack") : t("createAccountTitle")}
           </h2>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            {mode === "login"
-              ? "Sign in to monitor the network and run simulations."
-              : "Set up operator access in a few seconds."}
+            {mode === "login" ? t("signInSubtitle") : t("registerSubtitle")}
           </p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             {mode === "register" && (
               <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Name</label>
+                <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{t("name")}</label>
                 <input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -101,7 +108,7 @@ export default function AuthPage() {
               </div>
             )}
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Email</label>
+              <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{t("email")}</label>
               <input
                 type="email"
                 required
@@ -112,7 +119,7 @@ export default function AuthPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">Password</label>
+              <label className="mb-1 block text-xs font-medium text-[var(--text-secondary)]">{t("password")}</label>
               <input
                 type="password"
                 required
@@ -135,7 +142,7 @@ export default function AuthPage() {
               disabled={busy}
               className="w-full rounded-lg bg-teal-500 py-2.5 text-sm font-semibold text-navy-950 hover:bg-teal-400 disabled:opacity-60"
             >
-              {busy ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}
+              {busy ? "Please wait..." : mode === "login" ? t("signIn") : t("createAccount")}
             </button>
           </form>
 

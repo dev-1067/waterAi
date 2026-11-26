@@ -26,6 +26,7 @@ auto-isolation system built and validated on a real hydraulic simulation
 of a distribution network, not a toy dataset.
 
 **Pipeline:**
+
 1. **Simulate** the network hydraulically (EPANET/WNTR), including demand
    variation and sensor noise, to generate thousands of labelled
    leak/no-leak days.
@@ -97,6 +98,7 @@ utility crew a short, ranked list of candidate junctions within an already
 
 **TRL 4** - component/system validation in a relevant simulated
 environment. We have:
+
 - a working, trained, and tested ML pipeline running against a real
   hydraulic simulator (not mocked data anywhere in the stack),
 - a functional end-to-end web application (auth, live network
@@ -123,9 +125,12 @@ proposed post-hackathon roadmap.
 
 ## 7. Team
 
-*[Team name and member details to be added]*
+**Team HackBots**
+
+- Devaansh Sharma — Team Leader
+- Nitin Singh
 
 ## 8. Repository & Demo
 
-- GitHub: *[link to be added]*
-- Demo video (≤5 min): *[link to be added]*
+- GitHub: *[link to be added once repository access is confirmed]*
+- Demo video (≤5 min): submitted alongside this concept note

@@ -1,18 +1,21 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import ThemeToggle from "../components/ThemeToggle";
+import LanguageSwitcher from "../components/LanguageSwitcher";
 import { IconDroplet, IconGauge, IconMap, IconPlay, IconChart, IconLogout } from "../components/Icons";
-
-const NAV = [
-  { to: "/app", label: "Overview", icon: IconGauge, end: true },
-  { to: "/app/network", label: "Network Map", icon: IconMap },
-  { to: "/app/simulate", label: "Run Simulation", icon: IconPlay },
-  { to: "/app/models", label: "Model Metrics", icon: IconChart },
-];
 
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
+
+  const NAV = [
+    { to: "/app", label: t("navOverview"), icon: IconGauge, end: true },
+    { to: "/app/network", label: t("navNetworkMap"), icon: IconMap },
+    { to: "/app/simulate", label: t("navRunSimulation"), icon: IconPlay },
+    { to: "/app/models", label: t("navModelMetrics"), icon: IconChart },
+  ];
 
   const handleLogout = async () => {
     await logout();
@@ -52,13 +55,14 @@ export default function DashboardLayout() {
             onClick={handleLogout}
             className="mt-3 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-app)]"
           >
-            <IconLogout /> Sign out
+            <IconLogout /> {t("signOut")}
           </button>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-end gap-3 border-b border-[var(--border-subtle)] px-6 py-3">
+          <LanguageSwitcher />
           <ThemeToggle />
         </header>
         <main className="flex-1 overflow-y-auto p-6">

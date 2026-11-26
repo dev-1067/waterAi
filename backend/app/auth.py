@@ -15,7 +15,33 @@ from fastapi import Header, HTTPException
 USERS_FILE = Path(__file__).resolve().parent.parent / "data" / "users.json"
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
-_sessions: dict[str, str] = {}  # token -> user_id
+SESSION_TTL_SECONDS = 24 * 3600
+MAX_LOGIN_ATTEMPTS = 5
+LOGIN_LOCKOUT_SECONDS = 5 * 60
+
+_sessions: dict[str, tuple[str, float]] = {}  # token -> (user_id, created_at)
+_login_attempts: dict[str, list[float]] = {}  # email -> [failed attempt timestamps]
+
+
+def _is_locked_out(email: str) -> float | None:
+    """Returns seconds remaining in the lockout, or None if not locked out.
+    A simple per-email throttle against password-guessing - the kind of
+    basic protection a public-facing login endpoint needs even for a
+    hackathon demo."""
+    now = time.time()
+    attempts = [t for t in _login_attempts.get(email, []) if now - t < LOGIN_LOCKOUT_SECONDS]
+    _login_attempts[email] = attempts
+    if len(attempts) >= MAX_LOGIN_ATTEMPTS:
+        return LOGIN_LOCKOUT_SECONDS - (now - attempts[0])
+    return None
+
+
+def _record_failed_attempt(email: str) -> None:
+    _login_attempts.setdefault(email, []).append(time.time())
+
+
+def _clear_failed_attempts(email: str) -> None:
+    _login_attempts.pop(email, None)
 
 
 def _load_users() -> dict:
@@ -67,19 +93,26 @@ def register(email: str, password: str, name: str = "") -> tuple[dict, str]:
     _save_users(users)
 
     token = secrets.token_urlsafe(32)
-    _sessions[token] = user_id
+    _sessions[token] = (user_id, time.time())
     return _public(user), token
 
 
 def login(email: str, password: str) -> tuple[dict, str]:
     email = email.strip().lower()
+
+    remaining = _is_locked_out(email)
+    if remaining is not None:
+        raise ValueError(f"Too many failed attempts. Try again in {int(remaining) // 60 + 1} minute(s).")
+
     users = _load_users()
     user = users.get(email)
     if not user or not _verify_password(password, user["password_hash"]):
+        _record_failed_attempt(email)
         raise ValueError("Invalid email or password.")
 
+    _clear_failed_attempts(email)
     token = secrets.token_urlsafe(32)
-    _sessions[token] = user["id"]
+    _sessions[token] = (user["id"], time.time())
     return _public(user), token
 
 
@@ -95,9 +128,15 @@ def _extract_token(authorization: str | None) -> str:
 
 def get_current_user(authorization: str | None = Header(None)) -> dict:
     token = _extract_token(authorization)
-    user_id = _sessions.get(token)
-    if not user_id:
+    session = _sessions.get(token)
+    if not session:
         raise HTTPException(status_code=401, detail="Session expired or invalid. Please sign in again.")
+
+    user_id, created_at = session
+    if time.time() - created_at > SESSION_TTL_SECONDS:
+        _sessions.pop(token, None)
+        raise HTTPException(status_code=401, detail="Session expired or invalid. Please sign in again.")
+
     users = _load_users()
     for user in users.values():
         if user["id"] == user_id:

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api/client";
+import { useLanguage } from "../context/LanguageContext";
 import { IconGauge, IconMap, IconShieldCheck, IconAlert, IconPlay } from "../components/Icons";
 
 function Stat({ label, value, icon: Icon, accent = "teal" }) {
@@ -21,6 +22,7 @@ function Stat({ label, value, icon: Icon, accent = "teal" }) {
 }
 
 export default function OverviewPage() {
+  const { t } = useLanguage();
   const [topology, setTopology] = useState(null);
   const [metrics, setMetrics] = useState(null);
   const [error, setError] = useState(null);
@@ -51,10 +53,8 @@ export default function OverviewPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-semibold">Network Overview</h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          Live status of the monitored distribution network (EPANET Net3 benchmark).
-        </p>
+        <h1 className="font-display text-2xl font-semibold">{t("networkOverviewTitle")}</h1>
+        <p className="text-sm text-[var(--text-secondary)]">{t("networkOverviewSubtitle")}</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

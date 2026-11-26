@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import Mascot from "../components/Mascot";
 import ThemeToggle from "../components/ThemeToggle";
+import LanguageSwitcher from "../components/LanguageSwitcher";
+import { useLanguage } from "../context/LanguageContext";
 import { IconDroplet, IconGauge, IconShieldCheck, IconMap, IconAlert } from "../components/Icons";
 
 const FEATURES = [
@@ -27,6 +29,7 @@ const FEATURES = [
 ];
 
 export default function LandingPage() {
+  const { t } = useLanguage();
   return (
     <div className="min-h-screen bg-[var(--bg-app)] text-[var(--text-primary)]">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
@@ -35,12 +38,13 @@ export default function LandingPage() {
           JalRakshak <span className="text-teal-500">AI</span>
         </div>
         <div className="flex items-center gap-3">
+          <LanguageSwitcher />
           <ThemeToggle />
           <Link
             to="/auth"
             className="rounded-full bg-navy-900 px-4 py-2 text-sm font-medium text-white hover:bg-navy-800 dark:bg-teal-500 dark:hover:bg-teal-400 dark:text-navy-950"
           >
-            Sign in
+            {t("signIn")}
           </Link>
         </div>
       </header>
@@ -52,27 +56,23 @@ export default function LandingPage() {
               TiH Hackathon · AI in Water Management
             </span>
             <h1 className="mt-5 font-display text-4xl font-bold leading-[1.1] md:text-5xl">
-              Find the leak. <br />
-              Close the valve. <br />
-              <span className="text-teal-600 dark:text-teal-400">Before it's a crisis.</span>
+              {t("heroLine1")} <br />
+              {t("heroLine2")} <br />
+              <span className="text-teal-600 dark:text-teal-400">{t("heroLine3")}</span>
             </h1>
-            <p className="mt-5 max-w-md text-[var(--text-secondary)]">
-              JalRakshak watches a city's water network in real time, detects pipe leaks from pressure
-              signatures, narrows them to an isolation zone, and recommends which valves to close - all on a
-              real hydraulic simulation, with real trained models behind it.
-            </p>
+            <p className="mt-5 max-w-md text-[var(--text-secondary)]">{t("heroBody")}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 to="/auth"
                 className="rounded-full bg-teal-500 px-6 py-3 text-sm font-semibold text-navy-950 shadow-lg shadow-teal-500/20 hover:bg-teal-400"
               >
-                Launch the dashboard
+                {t("launchDashboard")}
               </Link>
               <a
                 href="#how-it-works"
                 className="rounded-full border border-[var(--border-subtle)] px-6 py-3 text-sm font-semibold hover:bg-[var(--bg-surface)]"
               >
-                How it works
+                {t("howItWorks")}
               </a>
             </div>
           </div>
