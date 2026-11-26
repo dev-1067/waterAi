@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>JalRakshak AI — Concept Note</title>
+<style>
+  @page { size: A4; margin: 20mm 18mm 22mm 18mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Georgia', 'Liberation Serif', serif;
+    color: #0c2238;
+    font-size: 11pt;
+    line-height: 1.55;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-family: 'Arial', 'Liberation Sans', sans-serif;
+    font-size: 24pt;
+    margin: 0 0 2px 0;
+    color: #0a5a53;
+    letter-spacing: -0.3px;
+  }
+  h3 {
+    font-family: 'Arial', 'Liberation Sans', sans-serif;
+    font-weight: 500;
+    font-size: 12.5pt;
+    color: #123049;
+    margin: 0 0 10px 0;
+  }
+  h2 {
+    font-family: 'Arial', 'Liberation Sans', sans-serif;
+    font-size: 13.5pt;
+    color: #0b5a53;
+    border-bottom: 1.5px solid #0c8f7f;
+    padding-bottom: 4px;
+    margin: 22px 0 10px 0;
+  }
+  p { margin: 0 0 10px 0; text-align: justify; }
+  ul, ol { margin: 0 0 12px 0; padding-left: 20px; }
+  li { margin-bottom: 6px; }
+  strong { color: #0a1a29; }
+  hr { border: none; border-top: 1px solid #cdfdf2; margin: 10px 0 16px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 16px 0;
+    font-size: 10pt;
+    font-family: 'Arial', 'Liberation Sans', sans-serif;
+  }
+  th, td {
+    border: 1px solid #cdfdf2;
+    padding: 7px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #eafffb;
+    color: #0b4642;
+    font-weight: 700;
+  }
+  tr:nth-child(even) td { background: #f7fffd; }
+  .track-pill {
+    display: inline-block;
+    font-family: 'Arial', 'Liberation Sans', sans-serif;
+    font-size: 9.5pt;
+    font-weight: 700;
+    color: #0a7267;
+  }
+  .footer-note {
+    margin-top: 28px;
+    padding-top: 10px;
+    border-top: 1px solid #cdfdf2;
+    font-family: 'Arial', 'Liberation Sans', sans-serif;
+    font-size: 8.5pt;
+    color: #5f8890;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<h1 id="jalrakshak-ai">JalRakshak AI</h1>
+<h3
+id="ai-powered-leak-detection-localization-auto-isolation-for-urban-water-networks">AI-Powered
+Leak Detection, Localization &amp; Auto-Isolation for Urban Water
+Networks</h3>
+<p><strong>Track:</strong> AI in Water Management · TiH Hackathon,
+E-Summit’26, IIT Bombay (TiH-IoT)</p>
+<hr />
+<h2 id="the-problem">1. The Problem</h2>
+<p>Indian municipal water utilities lose an estimated 25-50% of treated
+water to distribution-network leaks before it ever reaches a consumer -
+non-revenue water that costs cities crores annually and accelerates
+groundwater over-extraction. Leaks are typically found only after a
+visible surface break or a consumer complaint, by which point a large
+volume has already been lost and, often, a “burst” has caused service
+outages.</p>
+<p>The core gap is not sensing - pressure loggers are cheap and widely
+deployed - it is <em>interpretation</em>: turning a handful of noisy
+pressure readings into an actionable answer to three questions utilities
+actually need to answer in real time: <strong>Is there a leak? Roughly
+where? And what do I close right now to stop it?</strong></p>
+<h2 id="our-solution">2. Our Solution</h2>
+<p>JalRakshak AI is a real-time leak detection, localization, and
+auto-isolation system built and validated on a real hydraulic simulation
+of a distribution network, not a toy dataset.</p>
+<p><strong>Pipeline:</strong></p>
+<ol type="1">
+<li><strong>Simulate</strong> the network hydraulically (EPANET/WNTR),
+including demand variation and sensor noise, to generate thousands of
+labelled leak/no-leak days.</li>
+<li><strong>Detect</strong>: a gradient-boosted classifier flags
+abnormal pressure residuals against each sensor’s expected (no-leak)
+baseline.</li>
+<li><strong>Confirm</strong>: following real SCADA practice, an alarm is
+only raised after two consecutive abnormal readings - trading a short
+delay for far fewer false callouts.</li>
+<li><strong>Localize</strong>: a second classifier narrows a confirmed
+leak to one of 10 graph-partitioned isolation zones.</li>
+<li><strong>Isolate</strong>: the system looks up that zone’s real
+boundary pipes (the valves a utility would physically close) and
+proposes closing them.</li>
+<li><strong>Quantify impact</strong>: using the simulator’s own
+leak-flow time series, we compute the litres actually saved by acting at
+the detection time versus letting the leak run the full day.</li>
+</ol>
+<h2 id="why-this-is-credible-not-a-toy-demo">3. Why This Is Credible,
+Not a Toy Demo</h2>
+<p>We built this on <strong>EPANET’s Net3 benchmark network</strong> (92
+junctions, 117 pipes, 3 tanks, 2 reservoirs, 2 pumps) via
+<strong>WNTR</strong> - the same research-grade hydraulic simulator and
+benchmark network used in published leak-detection literature. This is a
+deliberate choice: it makes our results reproducible and comparable to
+prior work, not dependent on a hand-tuned toy network built just to look
+good in a demo.</p>
+<p>The network is partitioned into <strong>10 isolation zones</strong>
+via graph-based clustering, each with real candidate boundary pipes as
+its valve-isolation points, and <strong>10 pressure sensors</strong>
+placed at each zone’s highest-degree (“hub”) junction - a realistic
+placement a utility would actually choose.</p>
+<h2 id="honest-real-results-not-rounded-up">4. Honest, Real Results (not
+rounded up)</h2>
+<p>All numbers below are measured on a held-out test set of 16,500
+labelled readings (never seen during training), generated from 10,000
+simulated network-days with randomized leak location, size, timing, and
+day-to-day demand variation:</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Model</th>
+<th>Metric</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Leak detector (single reading)</td>
+<td>Accuracy / Precision / Recall</td>
+<td>89.7% / 94.3% / 80.3%</td>
+</tr>
+<tr class="even">
+<td>Leak detector (confirmed alarm rule, used by the dashboard)</td>
+<td>Accuracy / <strong>Precision</strong> / Recall</td>
+<td>84.1% / <strong>98.2%</strong> / 63.3%</td>
+</tr>
+<tr class="odd">
+<td>Zone localizer (10 zones)</td>
+<td>Accuracy</td>
+<td>55.5%</td>
+</tr>
+<tr class="even">
+<td>Exact-junction localizer (92 junctions)</td>
+<td>Top-1 / Top-5 accuracy</td>
+<td>13.3% / 39.3%</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Detection recall by leak severity</strong> (test set): tiny
+leaks near the sensor noise floor, 40%; small, 70%; medium, 89%; large
+bursts, 92%. This pattern is physically genuine, not a bug we hid: a
+leak’s detectability depends on its distance from the nearest strong
+supply source as much as its size, and tiny leaks genuinely sit near the
+sensor noise floor with only 10 sensors on a 92-junction network - a
+limitation shared by every pressure-based leak detection system, real or
+research.</p>
+<p>We deliberately engineered out two dataset artifacts we found
+ourselves during development (a model that implicitly learned “later in
+the day = more likely leaking” from the random leak-start-time
+distribution, and a model that inferred time-of-day from absolute -
+rather than residual - pressure/flow readings). Both are documented in
+code comments where they were fixed, because an honest system should be
+auditable, not just a black box with a high accuracy headline.</p>
+<p><strong>We are not claiming 95-97% across every task.</strong>
+Zone-level localization and leak detection (via the confirmed-alarm
+rule) are strong and operationally useful. Exact single-junction
+localization from 10 sensors is a genuinely hard, openly reported
+limitation - and still gives a utility crew a short, ranked list of
+candidate junctions within an already -isolated zone, which is a major
+head start over “somewhere in the city.”</p>
+<h2 id="technology-readiness-level">5. Technology Readiness Level</h2>
+<p><strong>TRL 4</strong> - component/system validation in a relevant
+simulated environment. We have:</p>
+<ul>
+<li>a working, trained, and tested ML pipeline running against a real
+hydraulic simulator (not mocked data anywhere in the stack),</li>
+<li>a functional end-to-end web application (auth, live network
+visualization, on-demand simulation, auto-isolation recommendation, and
+transparent model metrics),</li>
+<li>held-out generalization testing against unseen leak sizes, elevated
+sensor noise, and simulated sensor failure.</li>
+</ul>
+<p>The natural next step (TRL 5) is validation against a real or
+digital-twinned physical pilot network with real SCADA data, which is
+our proposed post-hackathon roadmap.</p>
+<h2 id="architecture">6. Architecture</h2>
+<ul>
+<li><strong>Simulation &amp; ML (Python)</strong>: WNTR/EPANET hydraulic
+engine, scikit-learn (HistGradientBoosting + RandomForest) models,
+trained via a multiprocessing-parallelized scenario generator.</li>
+<li><strong>Backend (FastAPI)</strong>: serves the network topology,
+trained-model inference, and real-time simulation runs over a REST API;
+bearer-token authentication with bcrypt-hashed credentials.</li>
+<li><strong>Frontend (React + Tailwind)</strong>: an original
+ocean-teal/navy visual identity (not a templated theme), with a live SVG
+network map, charted leak-probability timelines, and a fully transparent
+model-metrics page.</li>
+</ul>
+<h2 id="team">7. Team</h2>
+<p><strong>Team HackBots</strong></p>
+<ul>
+<li>Devaansh Sharma — Team Leader</li>
+<li>Nitin Singh</li>
+</ul>
+<h2 id="repository-demo">8. Repository &amp; Demo</h2>
+<ul>
+<li>GitHub: <em>[link to be added once repository access is
+confirmed]</em></li>
+<li>Demo video (≤5 min): submitted alongside this concept note</li>
+</ul>
+
+<div class="footer-note">JalRakshak AI · Team HackBots · TiH Hackathon, E-Summit'26, IIT Bombay</div>
+</body>
+</html>
