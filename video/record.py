@@ -61,13 +61,23 @@ SAY = {
     "close": "JalRakshak A I. Find the leak, and close the right valves, before it becomes a burst.",
 }
 
-CARD_CSS = """<style>*{margin:0;box-sizing:border-box}body{width:100vw;height:100vh;overflow:hidden;font-family:'IBM Plex Sans','Segoe UI',sans-serif;color:#f2f4f8;
-background:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/48px 48px,#10141c;display:flex;flex-direction:column;justify-content:center;padding:0 110px}
-.k{font-size:18px;letter-spacing:.2em;text-transform:uppercase;color:#7ea2ff;font-weight:600;animation:up .7s both}
-h1{font-size:82px;line-height:1.08;letter-spacing:-.025em;margin:22px 0 26px;text-wrap:balance;animation:up .7s .15s both}h1 em{font-style:normal;color:#6e93ff}
-p{font-size:28px;line-height:1.45;color:#b8c0d0;max-width:1060px;animation:up .7s .35s both}small{position:absolute;left:110px;bottom:46px;font-size:16px;color:#8791a5}
-.row{display:flex;gap:24px;margin-top:44px}.box{flex:1;background:#181e2a;border:1px solid #2b3345;border-top:3px solid #6e93ff;border-radius:10px;padding:30px;animation:up .7s both}
-.box b{display:block;font-size:32px;margin-bottom:10px}.box span{font-size:21px;color:#b8c0d0;line-height:1.4}.box i{font-style:normal;color:#7ea2ff;font-weight:600;font-size:19px}
+def fonts():
+    """The title cards are loaded as bare HTML, so the app's fonts are embedded in them."""
+    base = ROOT / "frontend" / "node_modules" / "@fontsource"
+    faces = ""
+    for family, name, weight in (("Fraunces", "fraunces", 700), ("Mukta", "mukta", 400), ("Mukta", "mukta", 700)):
+        data = base64.b64encode((base / name / "files" / f"{name}-latin-{weight}-normal.woff2").read_bytes()).decode()
+        faces += f"@font-face{{font-family:'{family}';font-weight:{weight};src:url(data:font/woff2;base64,{data}) format('woff2')}}"
+    return faces
+
+
+CARD_CSS = "<style>" + fonts() + """*{margin:0;box-sizing:border-box}body{width:100vw;height:100vh;overflow:hidden;font-family:'Mukta','Segoe UI',sans-serif;color:#221f19;
+background:#f6f1e6;display:flex;flex-direction:column;justify-content:center;padding:0 110px}
+.k{font-size:19px;letter-spacing:.18em;text-transform:uppercase;color:#a9520f;font-weight:700;animation:up .7s both}
+h1{font-family:'Fraunces',Georgia,serif;font-size:80px;line-height:1.1;letter-spacing:-.025em;margin:20px 0 26px;text-wrap:balance;animation:up .7s .15s both}h1 em{font-style:normal;color:#e0762a}
+p{font-size:29px;line-height:1.45;color:#5f5949;max-width:1060px;animation:up .7s .35s both}small{position:absolute;left:110px;bottom:46px;font-size:17px;color:#6d6656}
+.row{display:flex;gap:24px;margin-top:44px}.box{flex:1;background:#fff;border:1px solid #e8ddc8;border-radius:22px;padding:30px;box-shadow:0 18px 40px -26px rgba(36,31,25,.4);animation:up .7s both}
+.box b{display:block;font-family:'Fraunces',Georgia,serif;font-size:32px;margin-bottom:10px;color:#14606b}.box span{font-size:22px;color:#5f5949;line-height:1.4}.box i{font-style:normal;color:#a9520f;font-weight:700;font-size:19px}
 @keyframes up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}</style>"""
 
 CARDS = {
@@ -333,7 +343,7 @@ def assemble(frames, film, t_end):
         labels.append(f"[a{i}]")
     total = t_end - t0
     graph = ";".join(chains) + ";" + "".join(labels) + f"amix=inputs={len(labels)}:normalize=0,highpass=f=70,equalizer=f=3000:t=q:w=1.1:g=2,acompressor=threshold=-18dB:ratio=2.5:attack=8:release=160,loudnorm=I=-16:TP=-1.5:LRA=9,apad[a];" \
-        f"[0:v]fps=30,scale=1920:1010:flags=lanczos:in_range=pc:out_range=tv,pad=1920:1080:0:0:color=0x0b0e14,ass=subs.ass,fade=t=in:d=0.5,fade=t=out:st={total - 0.8:.2f}:d=0.8,format=yuv420p[v]"
+        f"[0:v]fps=30,scale=1920:1010:flags=lanczos:in_range=pc:out_range=tv,pad=1920:1080:0:0:color=0xefe8d8,ass=subs.ass,fade=t=in:d=0.5,fade=t=out:st={total - 0.8:.2f}:d=0.8,format=yuv420p[v]"
     timed = [(start - t0 + 0.25 + a, start - t0 + 0.25 + b, line) for name, start in film.starts.items() for a, b, line in cues(name)]
 
     def stamp(s, comma=True):
@@ -348,7 +358,7 @@ WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,Segoe UI,40,&H00F4F1EE,&H00000000,&H00000000,0,1,0,0,2,60,60,13,1
+Style: Default,Segoe UI,40,&H00191F22,&H00000000,&H00000000,0,1,0,0,2,60,60,13,1
 
 [Events]
 Format: Layer, Start, End, Style, Text
@@ -379,7 +389,7 @@ def main():
         with sync_playwright() as p:
             # 1536x808 at 1.25x is 1920x1010: text stays readable, and 70 px below is left for subtitles
             browser = p.chromium.launch(channel="chrome", args=["--force-device-scale-factor=1.25", "--hide-scrollbars"])
-            context = browser.new_context(no_viewport=True)
+            context = browser.new_context(no_viewport=True, color_scheme="light")
             page = context.new_page()
             cdp = context.new_cdp_session(page)
             cdp.send("Emulation.setDeviceMetricsOverride", {"width": 1536, "height": 808, "deviceScaleFactor": 1.25, "mobile": False})
