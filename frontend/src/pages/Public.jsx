@@ -68,7 +68,7 @@ export function Landing() {
 
       <section className="hero">
         <div className="hero-copy">
-          <span className="eyebrow">AI for water management · TiH Physical AI Hackathon, IIT Bombay</span>
+          <span className="eyebrow"><i />AI for water management · TiH Physical AI Hackathon, IIT Bombay</span>
           <h1>Find the leak.<br />Close the right valves.<br /><em>Before it becomes a burst.</em></h1>
           <p>JalRakshak watches a city water network through a handful of sensors, tells the operator where water is escaping and what closing each valve would do.</p>
           <div className="hero-cta">
@@ -77,8 +77,18 @@ export function Landing() {
           </div>
           <p className="fine">Runs on a hydraulic simulation of the EPANET Net3 benchmark network.</p>
         </div>
-        <div className="hero-art"><Chart topo={s?.topology} /></div>
+        <div className="stage">
+          <Chart topo={s?.topology} />
+          <div className="stage-cards" aria-hidden="true">
+            <div className="fcard"><small>Isolation plan</small>Close the zone boundary valves.<br /><span className="wait">Waits for operator approval</span></div>
+            <div className="fcard"><small>Resident report</small>सड़क पर पानी बह रहा है<br /><span>Linked to the alarm</span></div>
+          </div>
+        </div>
       </section>
+
+      <div className="marquee" aria-hidden="true">
+        <div>{[0, 1].map((k) => <span key={k}>Pressure sensing ✦ District metering ✦ Zone water balance ✦ Leak location ✦ Valve isolation ✦ Crew dispatch ✦ Resident reports ✦ Pipe-risk map ✦ English · हिन्दी · मराठी ✦</span>)}</div>
+      </div>
 
       <section id="proof" className="proof">
         {s && [[s.detect_accuracy * 100, '%', 'leak / no-leak accuracy per check'], [s.zone_top1 * 100, '%', 'right zone, first guess'],
@@ -89,31 +99,39 @@ export function Landing() {
       </section>
 
       <section id="how" className="how">
+        <span className="kicker">How it works</span>
         <h2>From a pressure reading to a repaired pipe</h2>
         <ol>
           {[['Sense', 'Pressure loggers and district meters report every two hours.'], ['Compare', 'Readings are compared with the expected day; city-wide demand swings are cancelled out.'],
             ['Decide', 'The network answers: is there a leak, which zone, which junctions.'], ['Plan', 'Each valve option is re-simulated for water saved and homes cut off.'], ['Act', 'An operator approves, a crew is dispatched and residents can see the status.']].map(([h, p], i) => (
-              <li key={h} className="reveal" style={{ transitionDelay: `${i * 80}ms` }}><span>0{i + 1}</span><h3>{h}</h3><p>{p}</p></li>
+              <li key={h} className="reveal spot tilt" style={{ transitionDelay: `${i * 80}ms` }}><span>0{i + 1}</span><h3>{h}</h3><p>{p}</p></li>
           ))}
         </ol>
       </section>
 
       <section id="features" className="features">
+        <span className="kicker">Features</span>
         <h2>Built for the control room and the street</h2>
-        <div className="feature-grid">{features.map(([i, h, p], k) => <article key={h} className="reveal" style={{ transitionDelay: `${(k % 3) * 80}ms` }}><span className="feature-icon"><Icon name={i} size={20} /></span><h3>{h}</h3><p>{p}</p></article>)}</div>
+        <div className="feature-grid">{features.map(([i, h, p], k) => <article key={h} className="reveal spot tilt" style={{ transitionDelay: `${(k % 3) * 80}ms` }}><span className="feature-icon"><Icon name={i} size={20} /></span><h3>{h}</h3><p>{p}</p></article>)}</div>
       </section>
 
       <section id="arch" className="arch">
-        <h2>Architecture</h2>
+        <span className="kicker">Architecture</span>
+        <h2>From the field to the people</h2>
         <div className="arch-flow">
           {[['Field layer', 'Pressure loggers · district flow meters · valve crews', 'Simulated today'], ['Gateway', 'POST /api/ingest with a device key', 'Virtual node'],
             ['Intelligence', 'Water-balance features → temporal neural network → isolation planner (EPANET)', 'Python · NumPy · WNTR'], ['Service', 'FastAPI · SQLite with migrations · roles and audit trail', 'Runs offline'], ['People', 'Control room · dispatch board · public report page', 'Three languages']].map(([h, p, tag], i) => (
-              <div className="arch-box reveal" key={h} style={{ transitionDelay: `${i * 80}ms` }}><small>0{i + 1}</small><h3>{h}</h3><p>{p}</p><span>{tag}</span></div>
+              <div className="arch-box reveal spot" key={h} style={{ transitionDelay: `${i * 80}ms` }}><small>0{i + 1}</small><h3>{h}</h3><p>{p}</p><span>{tag}</span></div>
           ))}
         </div>
       </section>
 
-      <footer className="land-foot"><span>JalRakshak AI · Team HackBots</span><Link to={cta}>Open the demo</Link></footer>
+      <section className="band reveal">
+        <div><h2>See a leak found and isolated.</h2><p>Run a drill on the simulated network. No setup needed.</p></div>
+        <Link className="btn lg" to={cta}>Open the demo <Icon name="arrow" /></Link>
+      </section>
+
+      <footer className="land-foot"><span>JalRakshak AI · Team HackBots</span><Link to="/report">For residents: report a problem</Link></footer>
     </div>
   )
 }

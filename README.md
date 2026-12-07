@@ -124,7 +124,7 @@ docs/round1/        the round 1 concept note (older model and numbers)
 
 ## Open-source components
 
-EPANET and the Net3 example (US EPA), WNTR (US EPA and Sandia National Laboratories), Python, NumPy, PyTorch, scikit-learn, NetworkX, FastAPI, Uvicorn, SQLite, bcrypt, React, React Router, Vite, Playwright and IBM Plex fonts (IBM, Open Font License). The video narration is a synthetic voice.
+EPANET and the Net3 example (US EPA), WNTR (US EPA and Sandia National Laboratories), Python, NumPy, PyTorch, scikit-learn, NetworkX, FastAPI, Uvicorn, SQLite, bcrypt, React, React Router, Vite, Playwright and Fraunces, Mukta and IBM Plex fonts (Open Font License). The video narration is a synthetic voice.
 
 ## Data note
 
