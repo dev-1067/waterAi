@@ -24,7 +24,8 @@ ROOT = HERE.parent
 WORK = Path(tempfile.mkdtemp(prefix="jalvideo"))
 OUT = HERE / "JalRakshak_Demo_1080p.mp4"
 BASE = "http://127.0.0.1:8402"
-VOICE, RATE = "en-AU-WilliamMultilingualNeural", "+2%"
+VOICE, RATE = "en-US-BrianMultilingualNeural", "-10%"  # calm, unhurried delivery
+MARKS = {}  # when each word is spoken, for the subtitles
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 
 METRICS = json.loads((ROOT / "backend" / "models" / "metrics.json").read_text())
@@ -100,12 +101,58 @@ async def speak():
     for name, text in SAY.items():
         for attempt in range(5):  # the free voice service sometimes drops a request
             try:
-                await edge_tts.Communicate(text, VOICE, rate=RATE).save(str(WORK / f"{name}.mp3"))
+                audio, words = bytearray(), []
+                async for part in edge_tts.Communicate(text, VOICE, rate=RATE, boundary="WordBoundary").stream():
+                    if part["type"] == "audio":
+                        audio += part["data"]
+                    elif part["type"] == "WordBoundary":
+                        words.append((part["offset"] / 1e7, (part["offset"] + part["duration"]) / 1e7, part["text"]))
+                if not audio or not words:
+                    raise edge_tts.exceptions.NoAudioReceived("empty reply")
+                (WORK / f"{name}.mp3").write_bytes(bytes(audio))
+                MARKS[name] = words
                 break
             except edge_tts.exceptions.EdgeTTSException:
                 if attempt == 4:
                     raise
                 await asyncio.sleep(4 * (attempt + 1))
+
+
+def lines(text, limit=76):
+    """Cut the script into short one-line pieces, preferring sentence ends, then commas."""
+    out, at = [], 0
+    for sentence in re.split(r"(?<=[.?!])\s+", text):
+        rest = sentence
+        while len(rest) > limit:
+            aim = min(limit, len(rest) // 2 + 8) if len(rest) < 2 * limit else limit
+            cut = rest.rfind(", ", 24, aim + 1) + 1 or rest.rfind(" ", 0, aim + 1)
+            out.append(rest[:cut].strip())
+            rest = rest[cut:].strip()
+        out.append(rest)
+    spans = []
+    for piece in out:
+        a = text.index(piece, at)
+        at = a + len(piece)
+        spans.append((a, at, piece))
+    return spans
+
+
+def cues(name):
+    """(start, end, line) inside one narration clip, timed from the spoken words."""
+    text, placed, at = SAY[name], [], 0
+    for start, end, word in MARKS[name]:
+        i = text.find(word, at)
+        if i >= 0:
+            placed.append((i, start, end))
+            at = i + len(word)
+    found = []
+    for a, b, line in lines(text):
+        times = [(start, end) for i, start, end in placed if a <= i < b]
+        if times:
+            found.append([times[0][0], times[-1][1], line.replace("A P I", "API").replace("A I", "AI")])
+    for k, cue in enumerate(found):
+        cue[1] = min(cue[1] + 0.45, found[k + 1][0] if k + 1 < len(found) else cue[1] + 0.45)
+    return found
 
 
 class Film:
@@ -120,7 +167,7 @@ class Film:
 
     def finish(self):
         if self.name:
-            left = self.starts[self.name] + self.lengths[self.name] + 0.6 - time.time()
+            left = self.starts[self.name] + self.lengths[self.name] + 1.1 - time.time()  # a breath between scenes
             if left > 0:
                 self.page.wait_for_timeout(left * 1000)
 
@@ -286,26 +333,37 @@ def assemble(frames, film, t_end):
         chains.append(f"[{i}:a]adelay={ms}|{ms}[a{i}]")
         labels.append(f"[a{i}]")
     total = t_end - t0
-    graph = ";".join(chains) + ";" + "".join(labels) + f"amix=inputs={len(labels)}:normalize=0,highpass=f=70,acompressor=threshold=-18dB:ratio=2.5:attack=8:release=160,loudnorm=I=-16:TP=-1.5:LRA=9,apad[a];" \
-        f"[0:v]fps=30,scale=1920:1080:flags=lanczos:in_range=pc:out_range=tv,fade=t=in:d=0.5,fade=t=out:st={total - 0.8:.2f}:d=0.8,format=yuv420p[v]"
+    graph = ";".join(chains) + ";" + "".join(labels) + f"amix=inputs={len(labels)}:normalize=0,highpass=f=70,equalizer=f=3000:t=q:w=1.1:g=2,acompressor=threshold=-18dB:ratio=2.5:attack=8:release=160,loudnorm=I=-16:TP=-1.5:LRA=9,apad[a];" \
+        f"[0:v]fps=30,scale=1920:1010:flags=lanczos:in_range=pc:out_range=tv,pad=1920:1080:0:0:color=0x0b0e14,ass=subs.ass,fade=t=in:d=0.5,fade=t=out:st={total - 0.8:.2f}:d=0.8,format=yuv420p[v]"
+    timed = [(start - t0 + 0.25 + a, start - t0 + 0.25 + b, line) for name, start in film.starts.items() for a, b, line in cues(name)]
+
+    def stamp(s, comma=True):
+        h, m, sec = int(s // 3600), int(s % 3600 // 60), s % 60
+        return f"{h:02d}:{m:02d}:{int(sec):02d},{int(sec % 1 * 1000):03d}" if comma else f"{h}:{m:02d}:{sec:05.2f}"
+
+    head = """[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Segoe UI,40,&H00F4F1EE,&H00000000,&H00000000,0,1,0,0,2,60,60,13,1
+
+[Events]
+Format: Layer, Start, End, Style, Text
+"""
+    nl = chr(10)
+    events = [f"Dialogue: 0,{stamp(a, False)},{stamp(b, False)},Default,{line}" for a, b, line in timed]
+    (WORK / "subs.ass").write_text(head + nl.join(events) + nl, encoding="utf-8")
+    blocks = [nl.join((str(n), f"{stamp(a)} --> {stamp(b)}", line, "")) for n, (a, b, line) in enumerate(timed, 1)]
+    OUT.with_suffix(".srt").write_text(nl.join(blocks), encoding="utf-8")
+
     subprocess.run([FFMPEG, "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(WORK / "frames.txt"), *inputs,
                     "-filter_complex", graph, "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "slow", "-crf", "20",
-                    "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-t", f"{total:.2f}", str(OUT)], check=True)
-
-    def stamp(s):
-        return f"{int(s // 3600):02d}:{int(s % 3600 // 60):02d}:{int(s % 60):02d},{int(s % 1 * 1000):03d}"
-
-    srt, n = [], 0
-    for name, start in film.starts.items():
-        parts = re.split(r"(?<=[.?])\s+", SAY[name].replace("A I", "AI").replace("A P I", "API"))
-        at, size = start - t0 + 0.25, sum(len(p) for p in parts)
-        for p in parts:
-            span = film.lengths[name] * len(p) / size
-            n += 1
-            srt.append(f"{n}\n{stamp(at)} --> {stamp(at + span)}\n{p}\n")
-            at += span
-    OUT.with_suffix(".srt").write_text("\n".join(srt), encoding="utf-8")
-    print(f"wrote {OUT} ({total:.0f} s)")
+                    "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-t", f"{total:.2f}", str(OUT)], check=True, cwd=WORK)
+    print(f"wrote {OUT} ({total:.0f} s, {len(timed)} subtitle lines)")
 
 
 def main():
@@ -320,12 +378,12 @@ def main():
             except OSError:
                 time.sleep(1)
         with sync_playwright() as p:
-            # 1536x864 at 1.25x is exactly 1920x1080, with text large enough to read on a projector
+            # 1536x808 at 1.25x is 1920x1010: text stays readable, and 70 px below is left for subtitles
             browser = p.chromium.launch(channel="chrome", args=["--force-device-scale-factor=1.25", "--hide-scrollbars"])
             context = browser.new_context(no_viewport=True)
             page = context.new_page()
             cdp = context.new_cdp_session(page)
-            cdp.send("Emulation.setDeviceMetricsOverride", {"width": 1536, "height": 864, "deviceScaleFactor": 1.25, "mobile": False})
+            cdp.send("Emulation.setDeviceMetricsOverride", {"width": 1536, "height": 808, "deviceScaleFactor": 1.25, "mobile": False})
             page.add_init_script(OVERLAY)
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
