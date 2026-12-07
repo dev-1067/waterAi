@@ -24,13 +24,14 @@ ROOT = HERE.parent
 WORK = Path(tempfile.mkdtemp(prefix="jalvideo"))
 OUT = HERE / "JalRakshak_Demo_1080p.mp4"
 BASE = "http://127.0.0.1:8402"
-VOICE, RATE = "en-US-BrianMultilingualNeural", "-10%"  # calm, unhurried delivery
+VOICE, RATE = "en-US-BrianMultilingualNeural", "-9%"  # calm, unhurried delivery
 MARKS = {}  # when each word is spoken, for the subtitles
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 
 METRICS = json.loads((ROOT / "backend" / "models" / "metrics.json").read_text())
 M = METRICS["P20+DMA"]
 T = M["test"]
+OUTCOME = json.loads((ROOT / "backend" / "models" / "outcomes.json").read_text())
 
 
 def pct(v):
@@ -39,11 +40,11 @@ def pct(v):
 
 SAY = {
     "title": "This is JalRakshak A I, from team HackBots. It watches a city water network, finds the leak, and shows the operator which valves to close.",
-    "problem": "Indian cities lose a large share of the water they treat. A 2025 estimate by the Observer Research Foundation puts water that earns no revenue near thirty eight percent, and leaks are a big part of it. Many are noticed only when water reaches the street, or people complain.",
-    "idea": "Our approach is simple. A few pressure loggers, and the flow meters at zone boundaries, report every two hours. A neural network with memory compares them with what a healthy network should be doing.",
-    "landing": "This is the working product. Everything you see runs on a hydraulic simulation of Net 3, a standard research network with ninety two junctions.",
+    "problem": "Indian cities lose a large share of the water they treat. A 2025 estimate by the Observer Research Foundation puts water that earns no revenue near thirty eight percent, and leaks are a big part of it. Residents lose supply, and the utility loses water and money.",
+    "idea": "Our approach is simple. A few pressure loggers, and the flow meters at zone boundaries, report every two hours. A neural network with memory perceives what changed, decides where the leak is, and plans the action.",
+    "landing": "This is the working product. It runs on E P A net, the standard water network simulator, with a research network of ninety two junctions.",
     "resident": "It starts on the street. A resident needs no account. They tap their area on the map, say there is no water, and send. They get a reference number, in English, Hindi or Marathi.",
-    "signin": "The utility team signs in with a role. Admins configure, operators act, and viewers can only look.",
+    "signin": "The utility team signs in with a role.",
     "overview": "This is the control room. Open alarms, water being lost right now, people affected, a live map, and the action queue, all on one screen.",
     "lab": "Now we break a pipe ourselves. We put a leak at junction thirty five, starting at four in the morning, and let the model read the day, one check at a time.",
     "alarm": "An alarm needs two abnormal checks in a row, so one noisy reading does not send a crew out. It names the zone, estimates the flow being lost, ranks the likely junctions, and shows the water balance that gave it away.",
@@ -52,12 +53,12 @@ SAY = {
     "board": "The dispatch board moves each job from detected, to approved, to isolated, to repaired. Crews are assigned right on the card.",
     "live": "Real field devices can send readings to the same model through a secure A P I. Here a virtual sensor node streams a leak day, packet by packet.",
     "risk": "The system also looks ahead. It shows which single pipes would cut people off if they failed, so the utility can add valves or spares before that day.",
-    "impact": "Insights turns the history into numbers a manager can use: water saved, response time, and where the trouble keeps coming back.",
     "models": f"On {M['test_days']} simulated days it never saw in training, it separates leak from no leak with {pct(T['single_check']['accuracy'])} accuracy, and its first guess for the zone is right {pct(T['zone_top1'])} of the time. That beats a simple threshold rule, and our own earlier network that had no memory.",
     "limits": f"We also tried to break it. With neighbourhood demand three times more unpredictable than in training, detection falls to {pct(M['stress']['demand_x3']['detect'])}. So a real city must retrain it on its own data.",
     "planner": f"Our most useful finding is about money. With the same twenty loggers, adding district flow meters lifts the right zone score from {pct(METRICS['P20']['test']['zone_top1'])} to {pct(T['zone_top1'])}.",
-    "themes": "The console works in light and dark.",
-    "close": "JalRakshak A I. Find the leak, and close the right valves, before it becomes a burst. Our next step is a pilot on one real district.",
+    "outcome": f"The outcome of the whole loop, on {OUTCOME['leak_days']} new leak days. {pct(OUTCOME['detected_and_right_zone'])} were caught with the right zone, typically within {OUTCOME['median_hours_to_alarm']:.0f} hours. With a crew closing the valves two hours later, {OUTCOME['share_of_days_leak_water_saved']['2'] * 100:.0f} percent of that day's leaking water is saved.",
+    "reality": "To go real, we add battery pressure loggers and electromagnetic flow meters, sending over mobile networks to an ordinary computer. First we calibrate one district, run silently beside current practice, retrain, and test with a hydrant. Today this is technology readiness level four.",
+    "close": "JalRakshak A I. Find the leak, and close the right valves, before it becomes a burst.",
 }
 
 CARD_CSS = """<style>*{margin:0;box-sizing:border-box}body{width:100vw;height:100vh;overflow:hidden;font-family:'IBM Plex Sans','Segoe UI',sans-serif;color:#f2f4f8;
@@ -73,6 +74,8 @@ CARDS = {
     "title": '<div class="k">TiH Physical AI Hackathon · IIT Bombay · AI in Water Management</div><h1>JalRakshak <em>AI</em></h1><p>Leak detection, location and valve isolation planning for city water networks.</p><small>Team HackBots</small>',
     "problem": '<div class="k">The problem</div><h1>About <em>38%</em> of treated water<br>earns the city nothing.</h1><p>Leaks run unseen for days. By the time water surfaces, the loss has happened and the pipe may burst.</p><small>Average urban non-revenue water in India, as estimated by Observer Research Foundation (2025). Non-revenue water also includes unbilled and unauthorised use.</small>',
     "idea": '<div class="k">The idea</div><h1>Few sensors. <em>Clear answers.</em></h1><div class="row"><div class="box"><i>01</i><b>Sense</b><span>Pressure loggers and district flow meters, read every two hours</span></div><div class="box" style="animation-delay:.9s"><i>02</i><b>Think</b><span>A network with memory answers: leak? which zone? which junction?</span></div><div class="box" style="animation-delay:1.8s"><i>03</i><b>Act</b><span>Valve plans with water saved and who loses supply. A person approves.</span></div></div>',
+    "outcome": f'<div class="k">Outcome · simulation</div><h1>From leak to action, <em>in hours.</em></h1><div class="row"><div class="box"><b>{OUTCOME["detected_and_right_zone"] * 100:.1f}%</b><span>of leaks alarmed with the correct zone</span></div><div class="box" style="animation-delay:.9s"><b>{OUTCOME["median_hours_to_alarm"]:.1f} hours</b><span>typical time from leak start to alarm</span></div><div class="box" style="animation-delay:1.8s"><b>{OUTCOME["share_of_days_leak_water_saved"]["2"] * 100:.0f}%</b><span>of that day\'s leak water saved, valves closed 2 hours after the alarm</span></div></div><small>{OUTCOME["leak_days"]} simulated leak days. Compared with the leak running until midnight.</small>',
+    "reality": '<div class="k">Path to reality</div><h1>The hardware, <em>and the steps.</em></h1><div class="row"><div class="box"><i>SENSE</i><b>Loggers and meters</b><span>0 to 10 bar battery loggers, IP68. Electromagnetic district flow meters.</span></div><div class="box" style="animation-delay:.9s"><i>CONNECT</i><b>NB-IoT or 4G</b><span>LoRaWAN where coverage is poor. An ordinary PC, no GPU. Existing valves.</span></div><div class="box" style="animation-delay:1.8s"><i>PROVE</i><b>Four steps</b><span>Calibrate, shadow mode, retrain on local data, hydrant test.</span></div></div><small>TRL 4: validated in simulation. This hardware has not yet been bought or tested.</small>',
     "close": '<div class="k">JalRakshak AI</div><h1>Find the leak. Close the right valves.<br><em>Before it becomes a burst.</em></h1><p>Next step: a pilot on one real district metered area, retrained on its own readings.</p><small>Team HackBots · All results shown are from simulation · github.com/dev-1067/waterAi</small>',
 }
 
@@ -284,11 +287,6 @@ def story(film, page):
     film.wait(2)
     film.click(page.locator("tbody tr").first, 2)
 
-    goto(film, page, "/app/insights")
-    film.scene("impact")
-    film.wait(3)
-    film.scroll(420, 2)
-
     goto(film, page, "/app/insights/models")
     film.scene("models")
     film.wait(5)
@@ -302,9 +300,10 @@ def story(film, page):
     film.wait(2.5)
     film.show(page.locator("table"), 2)
 
-    goto(film, page, "/app", ".kpi")
-    film.scene("themes")
-    film.click(page.get_by_role("button", name="dark theme").first, 0.8)
+    for name in ("outcome", "reality"):
+        film.finish()
+        page.set_content(CARD_CSS + CARDS[name])
+        film.scene(name)
 
     film.finish()
     page.evaluate("localStorage.clear()")

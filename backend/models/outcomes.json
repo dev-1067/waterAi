@@ -1,0 +1,20 @@
+{
+ "leak_days": 600,
+ "quiet_days": 200,
+ "detected": 0.9683333333333334,
+ "detected_and_right_zone": 0.9683333333333334,
+ "median_hours_to_alarm": 2.922710195562793,
+ "within_4_hours": 0.9466437177280551,
+ "quiet_days_with_alarm": 0.01,
+ "median_demand_cut": 0.0932699018056361,
+ "water_saved_litres_median": {
+  "0": 5900549.065326777,
+  "2": 5039473.36289462,
+  "4": 4101014.7035451555
+ },
+ "share_of_days_leak_water_saved": {
+  "0": 0.8498808396273184,
+  "2": 0.7306497277320148,
+  "4": 0.613330338791108
+ }
+}

@@ -42,6 +42,26 @@ Scored on 6,000 simulated days that were not used in training. Default layout: 2
 
 **Limits:** nothing here has been validated on a real pipeline. Tiny leaks are flagged 62.1% of the time. When demand is three times less predictable than in training, detection falls to 68.3%.
 
+## Outcomes of the whole loop (simulation)
+
+On 600 further leak days and 200 leak-free days (`python scripts/outcomes.py`):
+
+| Outcome | Result |
+|---|---|
+| Leak alarmed and correct zone named | 96.8% |
+| Time from leak start to alarm | typically 2.9 hours; 95% within 4 hours |
+| Leak-free days with a false alarm | 1.0% |
+| Share of that day's leak water saved | 85% if valves close at once, 73% after 2 hours, 61% after 4 hours |
+| Price of the zone plan | typically 9% of network demand without supply until repair |
+
+## Path to reality
+
+**Hardware choices:** battery pressure loggers (0-10 bar, 0.25% full scale or better, IP68); electromagnetic district flow meters (full bore, or insertion type where the pipe cannot be cut); NB-IoT or 4G, with LoRaWAN where coverage is poor; an ordinary control-room PC; existing manual valves.
+
+**Steps:** calibrate the hydraulic model to one district, run in shadow mode, retrain on local data, verify with controlled hydrant draws.
+
+**Technology readiness:** TRL 4 in our assessment (integrated system validated in simulation). Not yet tested with physical sensors.
+
 ## Run it
 
 Needs Python 3.12 and Node 20 or newer.
@@ -75,6 +95,7 @@ python scripts/generate.py       # 40,000 simulated days
 python scripts/train.py          # needs PyTorch; GPU optional
 python scripts/robustness.py     # demand stress tests
 python scripts/baselines.py      # comparison with simpler methods
+python scripts/outcomes.py       # time to alarm and water saved
 ```
 
 ## Layout
@@ -85,10 +106,25 @@ backend/scripts/    data generation, training, stress tests, baselines
 backend/models/     trained weights and measured results
 backend/tests/      API tests and browser end-to-end test
 frontend/src/       React app (public pages, control room, admin)
-submission/         pitch deck and abstract
+submission/         concept note, pitch deck and abstract
 video/              script that records the narrated demo
 docs/round1/        the round 1 concept note (older model and numbers)
 ```
+
+## Submission checklist
+
+| Jury criterion | Where it is answered |
+|---|---|
+| Problem relevance and impact (20%) | Concept note sections 1 and 6; video opening |
+| Technical depth of AI (25%) | Concept note section 2; Insights > Model results in the app |
+| Simulation quality and results (20%) | Concept note sections 3 and 4; Leak Lab; video |
+| Sim-to-real feasibility (20%) | Concept note sections 5 and 7; deck "Path to reality" |
+| Innovation and originality (10%) | Concept note section 6 |
+| Presentation and clarity (5%) | Video, concept note, deck |
+
+## Open-source components
+
+EPANET and the Net3 example (US EPA), WNTR (US EPA and Sandia National Laboratories), Python, NumPy, PyTorch, scikit-learn, NetworkX, FastAPI, Uvicorn, SQLite, bcrypt, React, React Router, Vite, Playwright and IBM Plex fonts (IBM, Open Font License). The video narration is a synthetic voice.
 
 ## Data note
 

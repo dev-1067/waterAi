@@ -207,10 +207,10 @@ for i, (n, q, today, ours) in enumerate([
 notes(s, "Frame everything around these three questions. Results are from simulation.")
 
 # 4 ─ solution
-s = head("The solution", "Sense, think, act: one loop from reading to valve plan")
+s = head("The solution", "Perceive, decide, act: one loop from reading to valve plan")
 for i, (title, body) in enumerate([
-    ("Sense", "Pressure loggers plus flow meters at zone boundaries, read every 2 hours"),
-    ("Think", "A network with memory answers: leak or not, which zone, which junction"),
+    ("Perceive", "Pressure loggers plus flow meters at zone boundaries, read every 2 hours"),
+    ("Decide", "A network with memory answers: leak or not, which zone, which junction"),
     ("Confirm", "Alarm only after two abnormal checks in a row"),
     ("Act", "Valve plans, re-simulated. A person approves; the crew gets a message"),
 ]):
@@ -374,6 +374,30 @@ for i, (title, body) in enumerate([
     text(s, 9.22, y + .5, 3.4, .65, body, 14, INK)
 notes(s, "A wrong automatic valve closure can cut water to a hospital. That is why approval is manual.")
 
+# 10a ─ outcomes
+O = json.loads((ROOT / "backend" / "models" / "outcomes.json").read_text())
+share = O["share_of_days_leak_water_saved"]
+s = head("Outcomes", f"The whole loop, tested on {O['leak_days']} new leak days")
+for i, (big, label, sub_) in enumerate([
+    (pc(O["detected_and_right_zone"]), "task completed", "leak alarmed and the correct zone named"),
+    (f"{O['median_hours_to_alarm']:.1f} h", "typical time to alarm", f"{O['within_4_hours'] * 100:.0f}% within 4 hours of the leak starting"),
+    (f"{share['2'] * 100:.0f}%", "leak water saved that day", "when a crew closes the valves 2 hours after the alarm"),
+    (pc(O["quiet_days_with_alarm"]), "false alarm days", f"on {O['quiet_days']} days with no leak"),
+]):
+    x = .6 + i * 3.08
+    box(s, x, 1.75, 2.92, 2.45, NAVY)
+    text(s, x, 1.98, 2.92, .85, big, 50, MINT, True, PP_ALIGN.CENTER)
+    text(s, x + .1, 2.95, 2.72, .4, label, 16, WHITE, True, PP_ALIGN.CENTER)
+    text(s, x + .18, 3.45, 2.56, .7, sub_, 13, RGBColor(180, 192, 218), align=PP_ALIGN.CENTER)
+table(s, .6, 4.55, 7.9, [["Valves closed", "At once", "After 2 h", "After 4 h"],
+                         ["Share of the day's leak water saved"] + [f"{share[k] * 100:.0f}%" for k in ("0", "2", "4")],
+                         ["Typical water saved per leak"] + [f"{O['water_saved_litres_median'][k] / 1e6:.1f} ML" for k in ("0", "2", "4")]],
+      [3.8, 1.35, 1.4, 1.35], row_h=.6, size=17)
+box(s, 8.8, 4.55, 3.95, 1.8, RGBColor(253, 243, 228))
+text(s, 9.05, 4.7, 3.5, 1.6, f"The price: closing a zone leaves about {O['median_demand_cut'] * 100:.0f}% of network demand without supply until repair. The operator sees this before approving.", 15, AMBER, True)
+text(s, .6, 6.55, 12.1, .5, "Simulation. Compared with the leak running until midnight; speed of response matters as much as speed of detection.", 14, MUTED)
+notes(s, "This is the outcome slide: task completion, time and resource saving. Say 'in simulation'.")
+
 # 10b ─ residents
 s = head("People in the loop", "Residents report, sensors confirm")
 h = picture(s, crop("19-report", (.035, .08, .965, .875)), .6, 1.75, 6.0)
@@ -433,6 +457,19 @@ for i, (title, body) in enumerate([
     text(s, 8.4, y + .45, 4.35, .65, body, 14.5, MUTED)
 notes(s, "The hydrant test is our answer to 'how will you validate without breaking a pipe'.")
 
+# 12b ─ hardware
+s = head("Path to reality", "Hardware we would deploy, and why")
+table(s, .6, 1.75, 12.15, [["Part", "Choice", "Why this one", "Planning price"],
+    ["Pressure loggers", "Battery logger, 0-10 bar, 0.25% full scale, IP68", "About 0.26 m error, inside the noise we trained with; chambers flood", "₹25,000 each"],
+    ["District flow meters", "Electromagnetic; full bore, or insertion type", "No moving parts; accuracy checked against our assumption", "₹1.5 lakh each"],
+    ["Communication", "NB-IoT or 4G; LoRaWAN in weak coverage", "One small packet per reading saves battery", "pilot quote"],
+    ["Computer", "Ordinary control-room PC, no GPU", "A day of readings scored in about 2 ms on a laptop", "existing"],
+    ["Valves", "Existing manual valves, closed by crew", "No new actuation risk; motorised only later", "existing"]],
+    [2.25, 3.6, 4.5, 1.8], row_h=.7, size=14)
+box(s, .6, 6.15, 12.15, .85, NAVY)
+text(s, .9, 6.15, 11.6, .85, "Today: TRL 4, validated in simulation with a virtual sensor node. Next: calibrate, shadow mode, retrain, hydrant test.", 18, WHITE, True, anchor=MSO_ANCHOR.MIDDLE)
+notes(s, "Prices are planning assumptions, not quotations. We have not bought or tested this hardware.")
+
 # 13 ─ feasibility
 s = head("Feasibility", "Standard parts, modest computing, a clear first purchase")
 cost = lambda k: (M[k]["pressure_loggers"] * 25000 + M[k]["flow_meters"] * 150000) / 1e5  # noqa: E731
@@ -455,7 +492,7 @@ notes(s, "The value of saved water depends on the city tariff; the dashboard let
 # 14 ─ scale
 s = head("Scale", "A city is many districts; we scale one district at a time")
 for i, (phase, when, title, items, color) in enumerate([
-    ("NOW", "Done", "Digital proof", ["Net3 benchmark twin", "Trained and stress tested", "Full control-room software"], GREEN),
+    ("NOW", "TRL 4", "Digital proof", ["Net3 benchmark twin", "Trained and stress tested", "Full control-room software"], GREEN),
     ("PHASE 1", "0–6 months", "One district pilot", ["Calibrated local model", "Shadow mode", "Hydrant verification"], TEAL),
     ("PHASE 2", "6–18 months", "One ward", ["One model per district", "SCADA / IoT feed", "Crew mobile alerts"], TEAL),
     ("PHASE 3", "18 months +", "City platform", ["Shared server, many districts", "Retraining on field outcomes", "Motorised valves, still approved by a person"], NAVY),
