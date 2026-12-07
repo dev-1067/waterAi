@@ -4,6 +4,7 @@
 """
 import asyncio
 import base64
+import json
 import os
 import re
 import shutil
@@ -23,41 +24,54 @@ ROOT = HERE.parent
 WORK = Path(tempfile.mkdtemp(prefix="jalvideo"))
 OUT = HERE / "JalRakshak_Demo_1080p.mp4"
 BASE = "http://127.0.0.1:8402"
-VOICE, RATE = "en-IN-PrabhatNeural", "+3%"
+VOICE, RATE = "en-AU-WilliamMultilingualNeural", "+2%"
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 
+METRICS = json.loads((ROOT / "backend" / "models" / "metrics.json").read_text())
+M = METRICS["P20+DMA"]
+T = M["test"]
+
+
+def pct(v):
+    return f"{v * 100:.1f} percent"
+
+
 SAY = {
-    "title": "This is JalRakshak A I, by team HackBots. It finds leaks in a city water network, and tells the operator which valves to close.",
-    "problem": "Indian cities lose a large share of the water they treat. A 2025 estimate by the Observer Research Foundation puts water that earns no revenue near thirty eight percent, and leaks are a big part of it. Many are noticed only when water surfaces, or people complain.",
-    "idea": "Our idea is simple. Place a few pressure loggers on the network, and read the flow meters at zone boundaries. Every two hours, a neural network compares what it reads with what a healthy network should read.",
-    "landing": "Here is the working product. Everything you see runs on a hydraulic simulation of Net 3, a standard benchmark network with ninety two junctions.",
-    "signin": "Each person signs in with a role. Admins configure, operators act, and viewers only look.",
-    "dashboard": "The dashboard shows open incidents, the water saved in our drills, and the health of all ten zones.",
-    "lab": "In the Leak Lab we create a leak ourselves. We choose junction thirty five, and start it at four in the morning. The model then reads the network, check by check.",
-    "alarm": "An alarm needs two abnormal checks in a row, so one noisy reading does not send a crew out. It names the zone, ranks the most likely junctions, and then we compare that with the truth.",
-    "plans": "Next it plans the response: close the whole zone, or only the pipes around the suspect. Each plan shows the water saved, and who would lose supply. Water saved comes from running the simulation again with those valves closed.",
-    "incident": "A person approves the plan. The system never closes a valve on its own. The message for the crew is ready in English, Hindi and Marathi, and every action is logged.",
-    "live": "Field devices can send readings to the same model through an A P I. Here a virtual sensor node streams a leak day, packet by packet.",
-    "models": "On six thousand simulated days it never saw in training, it tells leak from no leak with ninety seven point one percent accuracy, and its first guess for the zone is right ninety six point eight percent of the time.",
-    "limits": "We also tried to break it. It holds up with double sensor noise, or a dead logger. But when demand is three times more unpredictable than in training, detection falls to sixty six percent. A real city needs retraining on its own data.",
-    "planner": "Our biggest finding is about money. Adding pressure loggers helped only a little. Adding district flow meters lifted zone accuracy from sixty six to ninety seven percent, with the same ten loggers.",
-    "themes": "The console works in light and dark, with menus in three languages.",
-    "close": "JalRakshak A I. Find the leak, close the right valves, before it becomes a burst. Our next step is a pilot on one real district of a city network.",
+    "title": "This is JalRakshak A I, from team HackBots. It watches a city water network, finds the leak, and shows the operator which valves to close.",
+    "problem": "Indian cities lose a large share of the water they treat. A 2025 estimate by the Observer Research Foundation puts water that earns no revenue near thirty eight percent, and leaks are a big part of it. Many are noticed only when water reaches the street, or people complain.",
+    "idea": "Our approach is simple. A few pressure loggers, and the flow meters at zone boundaries, report every two hours. A neural network with memory compares them with what a healthy network should be doing.",
+    "landing": "This is the working product. Everything you see runs on a hydraulic simulation of Net 3, a standard research network with ninety two junctions.",
+    "resident": "It starts on the street. A resident needs no account. They tap their area on the map, say there is no water, and send. They get a reference number, in English, Hindi or Marathi.",
+    "signin": "The utility team signs in with a role. Admins configure, operators act, and viewers can only look.",
+    "overview": "This is the control room. Open alarms, water being lost right now, people affected, a live map, and the action queue, all on one screen.",
+    "lab": "Now we break a pipe ourselves. We put a leak at junction thirty five, starting at four in the morning, and let the model read the day, one check at a time.",
+    "alarm": "An alarm needs two abnormal checks in a row, so one noisy reading does not send a crew out. It names the zone, estimates the flow being lost, ranks the likely junctions, and shows the water balance that gave it away.",
+    "plans": "Then it plans the response. Close the whole zone, or only the pipes around the suspect. Each option is simulated again, so you see the water saved, and who would lose supply.",
+    "incident": "A person approves the plan. The system never closes a valve on its own. The resident report is linked to the alarm, the crew message is ready in three languages, and every action is recorded.",
+    "board": "The dispatch board moves each job from detected, to approved, to isolated, to repaired. Crews are assigned right on the card.",
+    "live": "Real field devices can send readings to the same model through a secure A P I. Here a virtual sensor node streams a leak day, packet by packet.",
+    "risk": "The system also looks ahead. It shows which single pipes would cut people off if they failed, so the utility can add valves or spares before that day.",
+    "impact": "Insights turns the history into numbers a manager can use: water saved, response time, and where the trouble keeps coming back.",
+    "models": f"On {M['test_days']} simulated days it never saw in training, it separates leak from no leak with {pct(T['single_check']['accuracy'])} accuracy, and its first guess for the zone is right {pct(T['zone_top1'])} of the time. That beats a simple threshold rule, and our own earlier network that had no memory.",
+    "limits": f"We also tried to break it. With neighbourhood demand three times more unpredictable than in training, detection falls to {pct(M['stress']['demand_x3']['detect'])}. So a real city must retrain it on its own data.",
+    "planner": f"Our most useful finding is about money. With the same twenty loggers, adding district flow meters lifts the right zone score from {pct(METRICS['P20']['test']['zone_top1'])} to {pct(T['zone_top1'])}.",
+    "themes": "The console works in light and dark.",
+    "close": "JalRakshak A I. Find the leak, and close the right valves, before it becomes a burst. Our next step is a pilot on one real district.",
 }
 
-CARD_CSS = """<style>*{margin:0;box-sizing:border-box}body{width:100vw;height:100vh;overflow:hidden;font-family:'Segoe UI',sans-serif;color:#eaf7fa;
-background:radial-gradient(circle at 82% 80%,#1f8f9c 0,transparent 42%),linear-gradient(145deg,#041d2b,#0a3f57 70%,#0f6670);display:flex;flex-direction:column;justify-content:center;padding:0 110px}
-.k{font-size:19px;letter-spacing:.22em;text-transform:uppercase;color:#7fe0d4;font-weight:700;animation:up .7s both}
-h1{font-size:86px;line-height:1.06;letter-spacing:-.025em;margin:22px 0 26px;text-wrap:balance;animation:up .7s .15s both}h1 em{font-style:normal;color:#5fd6c8}
-p{font-size:29px;line-height:1.45;color:#bfe0e7;max-width:1060px;animation:up .7s .35s both}small{position:absolute;left:110px;bottom:46px;font-size:16px;color:#8fbcc6}
-.row{display:flex;gap:26px;margin-top:44px}.box{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:32px;animation:up .7s both}
-.box b{display:block;font-size:34px;margin-bottom:10px;color:#fff}.box span{font-size:22px;color:#bfe0e7;line-height:1.4}.box i{font-style:normal;color:#5fd6c8;font-weight:700;font-size:20px}
+CARD_CSS = """<style>*{margin:0;box-sizing:border-box}body{width:100vw;height:100vh;overflow:hidden;font-family:'IBM Plex Sans','Segoe UI',sans-serif;color:#f2f4f8;
+background:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/48px 48px,#10141c;display:flex;flex-direction:column;justify-content:center;padding:0 110px}
+.k{font-size:18px;letter-spacing:.2em;text-transform:uppercase;color:#7ea2ff;font-weight:600;animation:up .7s both}
+h1{font-size:82px;line-height:1.08;letter-spacing:-.025em;margin:22px 0 26px;text-wrap:balance;animation:up .7s .15s both}h1 em{font-style:normal;color:#6e93ff}
+p{font-size:28px;line-height:1.45;color:#b8c0d0;max-width:1060px;animation:up .7s .35s both}small{position:absolute;left:110px;bottom:46px;font-size:16px;color:#8791a5}
+.row{display:flex;gap:24px;margin-top:44px}.box{flex:1;background:#181e2a;border:1px solid #2b3345;border-top:3px solid #6e93ff;border-radius:10px;padding:30px;animation:up .7s both}
+.box b{display:block;font-size:32px;margin-bottom:10px}.box span{font-size:21px;color:#b8c0d0;line-height:1.4}.box i{font-style:normal;color:#7ea2ff;font-weight:600;font-size:19px}
 @keyframes up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}</style>"""
 
 CARDS = {
     "title": '<div class="k">TiH Physical AI Hackathon · IIT Bombay · AI in Water Management</div><h1>JalRakshak <em>AI</em></h1><p>Leak detection, location and valve isolation planning for city water networks.</p><small>Team HackBots</small>',
     "problem": '<div class="k">The problem</div><h1>About <em>38%</em> of treated water<br>earns the city nothing.</h1><p>Leaks run unseen for days. By the time water surfaces, the loss has happened and the pipe may burst.</p><small>Average urban non-revenue water in India, as estimated by Observer Research Foundation (2025). Non-revenue water also includes unbilled and unauthorised use.</small>',
-    "idea": '<div class="k">The idea</div><h1>Few sensors. <em>Clear answers.</em></h1><div class="row"><div class="box"><i>01</i><b>Sense</b><span>Pressure loggers and district flow meters, read every two hours</span></div><div class="box" style="animation-delay:.9s"><i>02</i><b>Think</b><span>One neural network answers: leak? which zone? which junction?</span></div><div class="box" style="animation-delay:1.8s"><i>03</i><b>Act</b><span>Valve plans with water saved and who loses supply. A person approves.</span></div></div>',
+    "idea": '<div class="k">The idea</div><h1>Few sensors. <em>Clear answers.</em></h1><div class="row"><div class="box"><i>01</i><b>Sense</b><span>Pressure loggers and district flow meters, read every two hours</span></div><div class="box" style="animation-delay:.9s"><i>02</i><b>Think</b><span>A network with memory answers: leak? which zone? which junction?</span></div><div class="box" style="animation-delay:1.8s"><i>03</i><b>Act</b><span>Valve plans with water saved and who loses supply. A person approves.</span></div></div>',
     "close": '<div class="k">JalRakshak AI</div><h1>Find the leak. Close the right valves.<br><em>Before it becomes a burst.</em></h1><p>Next step: a pilot on one real district metered area, retrained on its own readings.</p><small>Team HackBots · All results shown are from simulation · github.com/dev-1067/waterAi</small>',
 }
 
@@ -130,97 +144,120 @@ class Film:
         self.wait(wait)
 
 
+def goto(film, page, path, ready=".page-head"):
+    film.finish()
+    page.goto(BASE + path)
+    page.wait_for_selector(ready)
+
+
 def story(film, page):
     for name in ("title", "problem", "idea"):
         film.finish()
         page.set_content(CARD_CSS + CARDS[name])
         film.scene(name)
 
-    film.finish()
-    page.goto(BASE)
-    page.wait_for_selector(".hero-net circle")
+    goto(film, page, "/", ".chart-art circle")
     film.scene("landing")
-    film.wait(4)
-    for y in (700, 1500, 2300):
+    film.wait(3.5)
+    for y in (650, 1450, 2300):
         film.scroll(y, 1.8)
 
-    film.finish()
-    page.goto(BASE + "/login")
-    page.wait_for_selector(".auth-form")
+    goto(film, page, "/report", '[data-node="35"]')
+    film.scene("resident")
+    film.wait(2)
+    film.click(page.locator('[data-node="35"]'), 1)
+    film.click(page.get_by_role("button", name="No water"), 0.8)
+    page.get_by_label("Anything else?").press_sequentially("No supply since morning", delay=45)
+    film.click(page.get_by_role("button", name="Send report"), 1.2)
+    for lang in ("हिन्दी", "मराठी", "English"):
+        film.click(page.get_by_role("button", name=lang), 0.5)
+
+    goto(film, page, "/login", ".auth-form")
     film.scene("signin")
-    film.wait(2.5)
+    film.wait(3)
     film.click(page.get_by_role("button", name="Admin", exact=True))
-    expect(page.get_by_role("heading", name="Dashboard")).to_be_visible()
+    expect(page.get_by_role("heading", level=1)).to_contain_text("Overview")
 
-    film.scene("dashboard")
-    film.wait(1.5)
-    film.click(page.get_by_role("button", name="Zone 7").first, 1)
-    film.scroll(500, 1.5)
-    film.scroll(0)
-
-    film.scene("lab")
-    film.click(page.get_by_role("link", name="Run a leak drill"))
-    film.click(page.get_by_role("button", name="Pick the spot"))
-    page.locator("select").first.select_option("35")
-    sliders = page.locator(".controls input[type=range]")
-    sliders.nth(0).fill("0.008")
-    sliders.nth(1).fill("4")
+    film.scene("overview")
     film.wait(2.5)
+    film.click(page.get_by_role("button", name="Zone 3", exact=True), 1.2)
+    film.scroll(480, 2)
+    film.scroll(0, 0.6)
+
+    film.finish()
+    film.click(page.get_by_role("navigation", name="Main").get_by_role("link", name="Leak Lab"))
+    film.scene("lab")
+    film.click(page.get_by_role("button", name="Pick the spot"))
+    page.locator(".controls select").first.select_option("35")
+    page.get_by_label("Leak size").fill("0.008")
+    page.get_by_label("Leak start hour").fill("4")
+    film.wait(2)
     film.click(page.get_by_role("button", name="Run the day"))
     expect(page.locator(".verdict")).to_be_visible(timeout=60000)
-    film.scroll(210, 0.5)
 
     film.scene("alarm")
     expect(page.locator(".verdict.bad")).to_be_visible(timeout=40000)
-    expect(page.get_by_text("What really happened")).to_be_visible(timeout=40000)
-    film.wait(2)
-    film.show(page.get_by_text("What really happened"), 2)
+    expect(page.get_by_role("heading", name="What really happened")).to_be_visible(timeout=40000)
+    film.wait(3)
+    film.show(page.get_by_role("heading", name="Why: unexplained inflow per zone"), 3)
+    film.show(page.get_by_role("heading", name="What really happened"), 2)
 
     film.scene("plans")
-    film.show(page.get_by_text("Isolation options"), 5)
-    film.scroll(page.evaluate("window.scrollY") + 260)
-
-    film.scene("incident")
-    film.click(page.get_by_role("link", name="Open incident"))
-    expect(page.get_by_role("heading", level=1)).to_contain_text("Incident #")
-    film.wait(1)
-    film.click(page.get_by_role("button", name="Approve this plan").first, 1)
-    for lang in ("हिन्दी", "मराठी"):
-        film.click(page.get_by_role("button", name=lang), 1)
-    film.show(page.get_by_placeholder("Add a note from the field"), 1)
+    film.show(page.get_by_role("heading", name="Isolation options"), 5)
+    film.scroll(page.evaluate("window.scrollY") + 220)
 
     film.finish()
-    page.goto(BASE + "/app/live")
-    page.wait_for_selector(".page-head")
+    film.click(page.get_by_role("link", name="Open incident"))
+    expect(page.get_by_role("heading", level=1)).to_contain_text("Incident #")
+    film.scene("incident")
+    film.wait(1.5)
+    film.click(page.get_by_role("button", name="Approve this plan").first, 1)
+    film.show(page.get_by_role("heading", name="Crew message"), 1)
+    for lang in ("हिन्दी", "मराठी"):
+        film.click(page.get_by_role("button", name=lang, exact=True), 0.9)
+    film.show(page.get_by_role("heading", name="History"), 1.5)
+
+    goto(film, page, "/app/incidents/board", ".column-board")
+    film.scene("board")
+    film.wait(1.5)
+    fresh = page.locator('[data-column="detected"] .ticket')
+    if fresh.count():
+        fresh.first.get_by_role("combobox").select_option("Crew A")
+        film.wait(1.2)
+        fresh.first.drag_to(page.locator('[data-column="approved"]'))
+
+    goto(film, page, "/app/lab/live")
     film.scene("live")
     film.click(page.get_by_role("button", name="Stream a leak day"))
     film.wait(4)
-    film.scroll(260)
-
-    film.finish()
-    page.goto(BASE + "/app/models")
-    page.wait_for_selector(".stats")
-    film.scene("models")
-    film.wait(6)
     film.scroll(240)
 
-    film.scene("limits")
-    film.show(page.get_by_text("Stress tests"), 2)
-    film.scroll(page.evaluate("document.body.scrollHeight"))
+    goto(film, page, "/app/network/risk", "tbody tr")
+    film.scene("risk")
+    film.wait(2)
+    film.click(page.locator("tbody tr").first, 2)
 
-    film.finish()
-    page.goto(BASE + "/app/planner")
-    page.wait_for_selector(".page-head")
-    film.scene("planner")
+    goto(film, page, "/app/insights")
+    film.scene("impact")
     film.wait(3)
+    film.scroll(420, 2)
+
+    goto(film, page, "/app/insights/models")
+    film.scene("models")
+    film.wait(5)
+    film.show(page.get_by_role("heading", name="Compared with simpler methods"), 3)
+
+    film.scene("limits")
+    film.show(page.get_by_role("heading", name="Stress tests"), 2)
+
+    goto(film, page, "/app/insights/planner")
+    film.scene("planner")
+    film.wait(2.5)
     film.show(page.locator("table"), 2)
 
+    goto(film, page, "/app", ".kpi")
     film.scene("themes")
-    film.scroll(0, 0.4)
-    film.click(page.get_by_role("link", name="Dashboard"), 0.3)
-    film.click(page.get_by_role("button", name="dark theme").first, 0.4)
-    film.click(page.locator(".top .lang button").nth(2), 0.6)
-    film.click(page.locator(".top .lang button").nth(0), 0.2)
+    film.click(page.get_by_role("button", name="dark theme").first, 0.8)
 
     film.finish()
     page.evaluate("localStorage.clear()")
@@ -249,7 +286,7 @@ def assemble(frames, film, t_end):
         chains.append(f"[{i}:a]adelay={ms}|{ms}[a{i}]")
         labels.append(f"[a{i}]")
     total = t_end - t0
-    graph = ";".join(chains) + ";" + "".join(labels) + f"amix=inputs={len(labels)}:normalize=0,loudnorm=I=-16:TP=-1.5,apad[a];" \
+    graph = ";".join(chains) + ";" + "".join(labels) + f"amix=inputs={len(labels)}:normalize=0,highpass=f=70,acompressor=threshold=-18dB:ratio=2.5:attack=8:release=160,loudnorm=I=-16:TP=-1.5:LRA=9,apad[a];" \
         f"[0:v]fps=30,scale=1920:1080:flags=lanczos:in_range=pc:out_range=tv,fade=t=in:d=0.5,fade=t=out:st={total - 0.8:.2f}:d=0.8,format=yuv420p[v]"
     subprocess.run([FFMPEG, "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(WORK / "frames.txt"), *inputs,
                     "-filter_complex", graph, "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "slow", "-crf", "20",

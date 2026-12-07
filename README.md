@@ -10,10 +10,14 @@ Built by team HackBots for the TiH Physical AI Hackathon, IIT Bombay (track: AI 
 ## What it does
 
 1. **Detects** a leak from pressure loggers and district flow meters, read every two hours.
-2. **Locates** it: the zone, and the five most likely junctions.
+2. **Locates** it: the zone, the five most likely junctions, an estimate of the flow being lost, and the zone water balance behind the decision.
 3. **Confirms** with a second abnormal check before raising an alarm.
 4. **Plans** the isolation, re-simulates it, and shows the water saved and who would lose supply.
-5. **Leaves the decision to a person**, with an incident record, crew message (English, Hindi, Marathi) and audit trail.
+5. **Dispatches** crews on a board that moves each job from approval to repair. A person approves every plan.
+6. **Listens to residents** through a public page in English, Hindi and Marathi. Reports are matched to alarms, and unexplained ones are flagged.
+7. **Looks ahead** with a pipe-risk map: which single pipe would cut people off if it failed.
+
+Also: accounts with three roles, an audit trail, impact and response-time reports, a device API with a virtual sensor node, database backup, light and dark themes, and phone layouts.
 
 ## Results (simulation only)
 
@@ -21,17 +25,22 @@ Scored on 6,000 simulated days that were not used in training. Default layout: 2
 
 | Measure | Result |
 |---|---|
-| Leak / no leak accuracy (single check) | 97.1% (precision 99.1%, recall 92.8%) |
-| With the two-check alarm rule | precision 99.7%, recall 78.9% |
-| Leak events caught | 95.4% |
-| Right zone, first guess | 96.8% |
-| Exact junction in top five (of 92) | 94.1% |
+| Leak / no leak accuracy (single check) | 97.9% (precision 99.3%, recall 94.7%) |
+| With the two-check alarm rule | precision 99.7%, recall 81.0% |
+| Leak events caught | 95.9% |
+| Leak-free days with a false alarm | 0.6% |
+| Right zone, first guess | 98.0% |
+| Exact junction in top five (of 92) | 94.8% |
 
-**Compared with simpler methods** on the same inputs and test days (leak / no leak): threshold alarm 86.4%, logistic regression 92.9%, random forest 95.2%, this network 97.1%.
+**The model** is a two-layer recurrent network (GRU) that remembers earlier readings and never sees later ones. It is trained with PyTorch and runs with NumPy only.
 
-**Sensor layouts:** with the same 10 pressure loggers, adding district flow meters raises zone accuracy from 66.0% to 96.9%.
+**Compared with simpler methods** on the same test days (leak / no leak): threshold alarm 86.4%, logistic regression 92.9%, random forest 95.3%, a neural network without memory 97.1%, this network 97.9%.
 
-**Limits:** nothing here has been validated on a real pipeline. Tiny leaks are flagged 56.7% of the time. When demand is three times less predictable than in training, detection falls to 66.0%.
+**Leak flow estimate:** on 116 simulated alarms the typical (median) error was 4.5%.
+
+**Sensor layouts:** with the same 10 pressure loggers, adding district flow meters raises zone accuracy from 69.4% to 97.9%.
+
+**Limits:** nothing here has been validated on a real pipeline. Tiny leaks are flagged 62.1% of the time. When demand is three times less predictable than in training, detection falls to 68.3%.
 
 ## Run it
 
@@ -44,6 +53,8 @@ pip install -r backend/requirements.txt
 cd frontend && npm install && npm run build && cd ../backend
 python run.py
 ```
+
+On Windows, after the first setup you can simply double-click `START.bat`.
 
 Open http://127.0.0.1:8400 and use one of the demo account buttons (admin, operator, viewer), or create your own. The trained models are included. The demo accounts are for local use: remove them before putting this on a network.
 
@@ -69,11 +80,11 @@ python scripts/baselines.py      # comparison with simpler methods
 ## Layout
 
 ```
-backend/app/        hydraulics, features, NumPy inference, database, FastAPI
+backend/app/        hydraulics, features, NumPy inference, database, API routes
 backend/scripts/    data generation, training, stress tests, baselines
 backend/models/     trained weights and measured results
 backend/tests/      API tests and browser end-to-end test
-frontend/src/       React console (landing, sign-in, operations, admin)
+frontend/src/       React app (public pages, control room, admin)
 submission/         pitch deck and abstract
 video/              script that records the narrated demo
 docs/round1/        the round 1 concept note (older model and numbers)
@@ -81,4 +92,4 @@ docs/round1/        the round 1 concept note (older model and numbers)
 
 ## Data note
 
-The network is EPANET's Net3 example, a research benchmark, not a real city. All readings, leaks and incidents are simulated.
+The network is EPANET's Net3 example, a research benchmark, not a real city. All readings, leaks and incidents are simulated. The history shown on first run is generated sample data and is labelled `sample` in the app.

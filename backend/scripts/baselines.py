@@ -61,17 +61,34 @@ det = RandomForestClassifier(120, min_samples_leaf=2, n_jobs=-1, random_state=0)
 zon = RandomForestClassifier(120, min_samples_leaf=2, n_jobs=-1, random_state=0).fit(Z[zsub], zone[zsub])
 report("Random forest", (det.predict(Z[te]) == y[te]).mean(), (zon.predict(Z[te][y[te]]) == zone[te][y[te]]).mean())
 
-# 4. Our network, same test rows
-model = NumpyNet(ROOT / "models" / "P20_DMA.npz")
-prob, zp, _ = model(X[te])
-thr = json.loads((ROOT / "models" / "metrics.json").read_text())["P20+DMA"]["threshold"]
-report("JalRakshak multi-task network", ((prob >= thr) == y[te]).mean(), (zp[y[te]].argmax(1) == zone[te][y[te]]).mean())
+# 4. The same inputs through a network with no memory (our previous design, 3 x 384)
+def no_memory(x):
+    w = dict(np.load(ROOT / "models" / "reference_no_memory.npz"))
+    h = (x - w["mean"]) / w["std"]
+    for i in range(3):
+        h = h @ w[f"w{i}"].T + w[f"b{i}"]
+        h = (h - h.mean(-1, keepdims=True)) / np.sqrt(h.var(-1, keepdims=True) + 1e-5) * w[f"g{i}"] + w[f"o{i}"]
+        h = 0.5 * h * (1 + np.tanh(np.sqrt(2 / np.pi) * (h + 0.044715 * h ** 3)))
+    return 1 / (1 + np.exp(-(h @ w["det_w"].T + w["det_b"])[:, 0])), h @ w["zone_w"].T + w["zone_b"]
 
-one = X[te][:1]
+
+prob, zp = no_memory(X[te])
+report("Neural network without memory", ((prob >= 0.52) == y[te]).mean(), (zp[y[te]].argmax(1) == zone[te][y[te]]).mean())
+
+# 5. Our network, same test days
+model = NumpyNet(ROOT / "models" / "P20_DMA.npz")
+test_days = np.sort(order[int(.85 * n):])
+seq = X.reshape(n, c, f)[test_days]
+prob, zp, _ = model(seq)
+prob, zp = prob.reshape(-1), zp.reshape(len(te), -1)
+thr = json.loads((ROOT / "models" / "metrics.json").read_text())["P20+DMA"]["threshold"]
+report("JalRakshak (memory network)", ((prob >= thr) == y[te]).mean(), (zp[y[te]].argmax(1) == zone[te][y[te]]).mean())
+
+one = seq[:1]
 t0 = time.perf_counter()
 for _ in range(200):
     model(one)
 out["inference_ms"] = (time.perf_counter() - t0) / 200 * 1000
 out["note"] = "Baselines fitted on 60,000 training rows; all scored on the same held-out test days."
-print(f"inference {out['inference_ms']:.2f} ms per check")
+print(f"inference {out['inference_ms']:.2f} ms for a whole day of checks")
 (ROOT / "models" / "baselines.json").write_text(json.dumps(out, indent=1))

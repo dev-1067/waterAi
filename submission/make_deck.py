@@ -30,11 +30,11 @@ M = (METRICS.get("layouts") or METRICS)
 LAYOUT = M["P20+DMA"]
 T = LAYOUT["test"]
 
-NAVY, TEAL, MINT = RGBColor(6, 36, 54), RGBColor(12, 110, 140), RGBColor(95, 214, 200)
+NAVY, TEAL, MINT = RGBColor(16, 22, 32), RGBColor(30, 70, 216), RGBColor(134, 164, 255)
 INK, MUTED, LINE = RGBColor(18, 32, 45), RGBColor(84, 101, 116), RGBColor(218, 227, 234)
 SOFT, WHITE = RGBColor(242, 247, 250), RGBColor(255, 255, 255)
 AMBER, RED, GREEN = RGBColor(176, 98, 0), RGBColor(196, 55, 45), RGBColor(30, 132, 88)
-pc = lambda v: f"{v * 100:.1f}%"  # noqa: E731
+pc = lambda v: f"{v * 100 + 1e-9:.1f}%"  # noqa: E731
 
 
 def network_png(path):
@@ -45,8 +45,8 @@ def network_png(path):
     for name in wn.link_name_list:
         link = wn.get_link(name)
         (x1, y1), (x2, y2) = pos[link.start_node_name], pos[link.end_node_name]
-        ax.plot([x1, x2], [y1, y2], color="#3d8fa6", lw=1.4, zorder=1)
-    ax.scatter(*zip(*[pos[n] for n in wn.junction_name_list]), s=26, color="#5fd6c8", zorder=2)
+        ax.plot([x1, x2], [y1, y2], color="#5a6c96", lw=1.4, zorder=1)
+    ax.scatter(*zip(*[pos[n] for n in wn.junction_name_list]), s=26, color="#86a4ff", zorder=2)
     ax.scatter(*zip(*[pos[n] for n in wn.tank_name_list + wn.reservoir_name_list]), s=120, marker="s", color="#eaf7fa", zorder=3)
     x, y = pos["35"]
     for size, alpha in ((1500, .12), (700, .22), (260, .4)):
@@ -144,7 +144,7 @@ def table(s, x, y, w, rows, widths, row_h=.5, size=16, highlight=None):
         for c, value in enumerate(row):
             cell = t.cell(r, c)
             cell.fill.solid()
-            cell.fill.fore_color.rgb = NAVY if r == 0 else (RGBColor(222, 242, 240) if c == highlight else (WHITE if r % 2 else SOFT))
+            cell.fill.fore_color.rgb = NAVY if r == 0 else (RGBColor(228, 235, 255) if c == highlight else (WHITE if r % 2 else SOFT))
             cell.vertical_anchor = MSO_ANCHOR.MIDDLE
             cell.margin_left = cell.margin_right = Inches(.12)
             p = cell.text_frame.paragraphs[0]
@@ -160,13 +160,13 @@ network_png(ART / "network.png")
 
 # 1 ─ title
 s = new(NAVY)
-box(s, 8.0, -1.2, 7.4, 9.9, RGBColor(9, 55, 76), shape=MSO_SHAPE.OVAL)
+box(s, 8.0, -1.2, 7.4, 9.9, RGBColor(27, 36, 54), shape=MSO_SHAPE.OVAL)
 s.shapes.add_picture(str(ART / "network.png"), Inches(7.5), Inches(.75), height=Inches(6.0))
 text(s, .8, .8, 7, .35, "TiH PHYSICAL AI HACKATHON  ·  IIT BOMBAY", 15, MINT, True)
 text(s, .8, 1.75, 7.4, 1.2, "JalRakshak AI", 66, WHITE, True)
 text(s, .8, 3.05, 6.6, 1.5, ["Find the leak. Close the right valves.", ("Before it becomes a burst.", {"color": MINT})], 28, WHITE, True, spacing=1.15)
-text(s, .8, 4.7, 6.2, .9, "AI leak detection, location and isolation planning for city water networks", 19, RGBColor(190, 222, 230))
-text(s, .8, 6.35, 7, .7, ["Team HackBots  ·  Devaansh Sharma, Nitin Singh", ("Track: AI in Water Management", {"color": RGBColor(143, 188, 198), "size": 15})], 17, WHITE)
+text(s, .8, 4.7, 6.2, .9, "AI leak detection, location and isolation planning for city water networks", 19, RGBColor(196, 205, 224))
+text(s, .8, 6.35, 7, .7, ["Team HackBots  ·  Devaansh Sharma, Nitin Singh", ("Track: AI in Water Management", {"color": RGBColor(140, 152, 176), "size": 15})], 17, WHITE)
 notes(s, "We are team HackBots. JalRakshak means protector of water. In one line: it finds a leak in a city network, says where, and shows which valves to close.")
 
 # 2 ─ problem
@@ -174,7 +174,7 @@ s = head("The problem", "Cities lose water they have already paid to treat and p
 box(s, .6, 1.75, 5.0, 5.15, NAVY)
 text(s, .95, 2.05, 4.4, 1.9, "38%", 120, MINT, True)
 text(s, .95, 4.1, 4.3, 1.5, "average non-revenue water in Indian cities, against a 15–20% global acceptable benchmark", 21, WHITE)
-text(s, .95, 5.95, 4.3, .8, "Observer Research Foundation, 2025. Includes leaks, unbilled and unauthorised use.", 12.5, RGBColor(143, 188, 198))
+text(s, .95, 5.95, 4.3, .8, "Observer Research Foundation, 2025. Includes leaks, unbilled and unauthorised use.", 12.5, RGBColor(140, 152, 176))
 for i, (title, body, color) in enumerate([
     ("Found late", "Many leaks are noticed only when water reaches the road or residents complain. Underground, they can run for days.", RED),
     ("Small becomes big", "A running leak washes away soil around the pipe. The next stage can be a burst, a flooded street and no supply.", AMBER),
@@ -210,7 +210,7 @@ notes(s, "Frame everything around these three questions. Results are from simula
 s = head("The solution", "Sense, think, act: one loop from reading to valve plan")
 for i, (title, body) in enumerate([
     ("Sense", "Pressure loggers plus flow meters at zone boundaries, read every 2 hours"),
-    ("Think", "One neural network answers: leak or not, which zone, which junction"),
+    ("Think", "A network with memory answers: leak or not, which zone, which junction"),
     ("Confirm", "Alarm only after two abnormal checks in a row"),
     ("Act", "Valve plans, re-simulated. A person approves; the crew gets a message"),
 ]):
@@ -218,7 +218,7 @@ for i, (title, body) in enumerate([
     box(s, .6, y, 4.55, 1.16)
     text(s, .85, y + .14, 4.1, .35, f"0{i + 1}  {title}", 20, TEAL, True)
     text(s, .85, y + .54, 4.15, .6, body, 14.5, INK)
-h = picture(s, crop("04-leaklab", (.15, .17, 1, .995)), 5.5, 1.82, 7.3)
+h = picture(s, crop("04-leaklab", (.058, .135, .995, .99)), 5.5, 1.82, 7.3)
 text(s, 5.5, 1.82 + h + .2, 7.3, .5, "Live product screen: a leak drill. Alarm raised, zone named, suspects ranked on the map.", 15, MUTED, align=PP_ALIGN.CENTER)
 notes(s, "This is the product, not a mock-up. We can run this drill live.")
 
@@ -227,9 +227,9 @@ s = head("Architecture", "Real sensors can replace the simulator without a rewri
 layers = [
     ("FIELD", "Pressure loggers\nDistrict flow meters\nValves", "Simulated today (EPANET)", AMBER),
     ("GATEWAY", "POST /api/ingest\nJSON packet\nDevice key", "Virtual node included", AMBER),
-    ("INTELLIGENCE", "Feature builder\nMulti-task neural net\nIsolation planner", "PyTorch → NumPy · WNTR", GREEN),
-    ("SERVICE", "FastAPI\nSQLite database\nRoles + audit trail", "Working", GREEN),
-    ("CONTROL ROOM", "React console\nIncidents + approval\nCrew message ×3 languages", "Working", GREEN),
+    ("INTELLIGENCE", "Feature builder\nMemory network (GRU)\nIsolation planner", "PyTorch → NumPy · WNTR", GREEN),
+    ("SERVICE", "FastAPI\nSQLite + migrations\nRoles + audit trail", "Working", GREEN),
+    ("CONTROL ROOM", "Control room\nDispatch board\nPublic report page", "Working", GREEN),
 ]
 for i, (name, body, status, color) in enumerate(layers):
     x = .6 + i * 2.47
@@ -246,19 +246,19 @@ text(s, .95, 6.15, 11.6, .6, "The same hydraulic model creates training data, te
 notes(s, "Amber means simulated, green means working software. Say this clearly; judges respect it.")
 
 # 6 ─ AI
-s = head("The AI", "Physics-informed inputs, one network, three answers")
+s = head("The AI", "Physics inputs, a network with memory, three answers")
 box(s, .6, 1.75, 4.0, 5.15)
 text(s, .9, 2.0, 3.5, .4, "What goes in", 22, TEAL, True)
 text(s, .9, 2.6, 3.45, 4.2, [
     "Pressure drop against the healthy network at each logger",
     "Water balance of each zone: in minus out",
     "City-wide demand swing removed, so a hot day does not look like a leak",
-    "Current reading and the recent trend; never any future reading",
+    "Readings arrive in order and are remembered; it never sees a future one",
 ], 17, INK, gap=16)
 box(s, 4.85, 1.75, 3.85, 5.15, NAVY)
-text(s, 5.15, 2.0, 3.3, .4, "Multi-task network", 22, MINT, True)
-for i, label in enumerate(["Input features", "384 neurons · LayerNorm · GELU", "384 neurons · LayerNorm · GELU", "384 neurons · LayerNorm · GELU"]):
-    box(s, 5.15, 2.65 + i * .74, 3.25, .58, RGBColor(18, 72, 96))
+text(s, 5.15, 2.0, 3.3, .4, "Memory network", 22, MINT, True)
+for i, label in enumerate(["Water-balance inputs", "Input layer · 192 units", "GRU memory layer 1", "GRU memory layer 2"]):
+    box(s, 5.15, 2.65 + i * .74, 3.25, .58, RGBColor(36, 47, 70))
     text(s, 5.15, 2.65 + i * .74, 3.25, .58, label, 14.5, WHITE, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
 for i, label in enumerate(["Leak?", "Zone\n(10)", "Junction\n(92)"]):
     box(s, 5.15 + i * 1.11, 5.8, 1.03, .85, MINT)
@@ -269,7 +269,7 @@ for i, (big, small) in enumerate([("40,000", "simulated network days"), ("28,000
     y = 2.6 + i * 1.04
     text(s, 9.25, y, 3.3, .55, big, 33, INK, True)
     text(s, 9.25, y + .56, 3.3, .3, small, 13.5, MUTED)
-notes(s, "Why not a bigger model: the inputs are small, tabular and physics-based. The gain came from better inputs, not more layers.")
+notes(s, "Why memory: a leak is a change that persists, so evidence from earlier readings helps. Same inputs without memory score 97.1%; with memory 97.9%.")
 
 # 7 ─ results
 s = head("Results", "Measured on 6,000 simulated days the model never saw")
@@ -283,33 +283,34 @@ for i, (big, label, sub) in enumerate([
     box(s, x, 1.75, 2.92, 2.35, NAVY)
     text(s, x, 1.98, 2.92, .85, big, 50, MINT, True, PP_ALIGN.CENTER)
     text(s, x + .1, 2.92, 2.72, .4, label, 17, WHITE, True, PP_ALIGN.CENTER)
-    text(s, x + .1, 3.42, 2.72, .6, sub, 12.5, RGBColor(176, 214, 222), align=PP_ALIGN.CENTER)
+    text(s, x + .1, 3.42, 2.72, .6, sub, 12.5, RGBColor(180, 192, 218), align=PP_ALIGN.CENTER)
 rs = T["recall_by_size"]
 table(s, .6, 4.45, 6.6, [["Alarm rule", "Accuracy", "Precision", "Recall"],
                          ["Single check", pc(T["single_check"]["accuracy"]), pc(T["single_check"]["precision"]), pc(T["single_check"]["recall"])],
                          ["Two in a row (used)", pc(T["confirmed"]["accuracy"]), pc(T["confirmed"]["precision"]), pc(T["confirmed"]["recall"])]],
       [2.7, 1.3, 1.3, 1.3])
-text(s, .6, 6.15, 6.6, .8, "We trade some recall for trust: with two checks, 99.7 of every 100 alarmed readings are real leaks.", 15.5, MUTED)
+text(s, .6, 6.15, 6.6, .8, f"We trade some recall for trust: with two checks, {T['confirmed']['precision'] * 100:.1f} of every 100 alarmed readings are real leaks.", 15.5, MUTED)
 table(s, 7.45, 4.45, 5.3, [["Leak size"] + [k.title() for k in rs], ["Flagged"] + [pc(v) for v in rs.values()]], [1.18] + [1.03] * len(rs), size=14)
 text(s, 7.45, 5.65, 5.3, 1.2, "Tiny leaks sit close to sensor noise. We report them separately instead of hiding them inside one average.", 15.5, MUTED)
-notes(s, "If asked which number is the accuracy: 97.1% is per reading with a single check. The alarm rule used in the product is stricter.")
+notes(s, f"If asked which number is the accuracy: {pc(T['single_check']['accuracy'])} is per reading with a single check. The alarm rule used in the product is stricter.")
 
 # 7b ─ baselines
 B = json.loads((ROOT / "backend" / "models" / "baselines.json").read_text())
-s = head("Why a neural network?", "We tested simpler methods on the same test days")
+s = head("Why a neural network with memory?", "We tested simpler methods on the same test days")
+rows = ("Threshold alarm", "Logistic regression", "Random forest", "Neural network without memory", "JalRakshak (memory network)")
 table(s, .6, 1.85, 8.3, [["Method", "Leak / no leak", "Right zone"]] + [
-    [k.replace("JalRakshak multi-task network", "Our multi-task network"), pc(B[k]["detect"]), "cannot say" if B[k]["zone_top1"] is None else pc(B[k]["zone_top1"])]
-    for k in ("Threshold alarm", "Logistic regression", "Random forest", "JalRakshak multi-task network")],
-    [4.3, 2.0, 2.0], row_h=.82, size=21)
-text(s, .6, 6.2, 8.3, .7, "Simple methods were fitted on 60,000 training readings; every method was scored on the same unseen days.", 14, MUTED)
+    [k.replace("JalRakshak (memory network)", "Ours: network with memory"), pc(B[k]["detect"]), "cannot say" if B[k]["zone_top1"] is None else pc(B[k]["zone_top1"])]
+    for k in rows], [4.3, 2.0, 2.0], row_h=.7, size=20)
+text(s, .6, 6.2, 8.3, .7, "Logistic regression and random forest were fitted on 60,000 training readings; every method was scored on the same unseen days.", 14, MUTED)
 box(s, 9.2, 1.85, 3.55, 5.0, NAVY)
 text(s, 9.5, 2.15, 3.0, .4, "What we learned", 20, MINT, True)
+ours, before = B["JalRakshak (memory network)"], B["Neural network without memory"]
 text(s, 9.5, 2.75, 3.0, 4.0, [
-    "Physics inputs do most of the work: even logistic regression finds the zone well.",
-    "The network adds the most where it matters first: deciding whether there is a leak.",
-    f"It answers in about {B['inference_ms']:.0f} ms on an ordinary processor.",
+    "Physics inputs do much of the work: even logistic regression finds the zone well.",
+    f"Memory cuts detection mistakes from {100 - before['detect'] * 100:.1f} to {100 - ours['detect'] * 100:.1f} in every 100 readings.",
+    f"A whole day of readings is scored in about {B['inference_ms']:.0f} ms on an ordinary processor.",
 ], 17, WHITE, gap=18)
-notes(s, "Volunteering this shows we tested our own claim. The edge on zone accuracy is small; say so.")
+notes(s, "Volunteering this shows we tested our own claim. The edge over simpler methods on zone is small; say so.")
 
 # 8 ─ key finding
 s = head("Our key finding", "District flow meters beat extra pressure sensors")
@@ -327,7 +328,7 @@ chart.legend.position, chart.legend.include_in_layout = XL_LEGEND_POSITION.TOP, 
 axis = chart.value_axis
 axis.minimum_scale, axis.maximum_scale, axis.has_major_gridlines = 0, 1.1, False
 axis.visible = False
-for series, color in zip(chart.plots[0].series, (TEAL, RGBColor(150, 196, 208))):
+for series, color in zip(chart.plots[0].series, (TEAL, RGBColor(168, 183, 214))):
     series.format.fill.solid()
     series.format.fill.fore_color.rgb = color
 plot = chart.plots[0]
@@ -340,17 +341,17 @@ box(s, 9.7, 1.75, 3.05, 5.15, NAVY)
 text(s, 10.0, 2.05, 2.5, .4, "Same 10 loggers", 18, WHITE)
 text(s, 10.0, 2.55, 2.6, .8, f"{M['P10']['test']['zone_top1'] * 100:.0f} → {M['P10+DMA']['test']['zone_top1'] * 100:.0f}%", 40, MINT, True)
 text(s, 10.0, 3.4, 2.5, .9, "zone accuracy after adding district flow meters", 16, WHITE)
-text(s, 10.0, 4.7, 2.55, 2.0, "Advice to a utility: meter your district boundaries first. Buying more pressure loggers is the weaker spend.", 18, RGBColor(190, 222, 230))
+text(s, 10.0, 4.7, 2.55, 2.0, "Advice to a utility: meter your district boundaries first. Buying more pressure loggers is the weaker spend.", 18, RGBColor(196, 205, 224))
 notes(s, "This is the most useful thing we learned, and it changes how money should be spent. 27 flow meters are used in the metered layouts.")
 
 # 9 ─ product
 s = head("The product", "A working control room, not a slide")
 w = 6.0
-h = picture(s, crop("03-dashboard", (.15, .075, .995, .88)), .6, 1.75, w)
-picture(s, crop("09-network", (.15, .075, .995, .88)), 6.75, 1.75, w)
-text(s, .6, 1.75 + h + .12, w, .4, "Dashboard: incidents, water saved, zone health", 15, MUTED, align=PP_ALIGN.CENTER)
-text(s, 6.75, 1.75 + h + .12, w, .4, "Network map: search, layers, drill from any junction", 15, MUTED, align=PP_ALIGN.CENTER)
-for i, label in enumerate(["Accounts and 3 roles", "Leak Lab drills", "Virtual sensor node", "CSV and print reports", "English · हिन्दी · मराठी", "Light and dark"]):
+h = picture(s, crop("03-dashboard", (.058, .07, .995, .885)), .6, 1.75, w)
+picture(s, crop("18-board", (.058, .07, .995, .885)), 6.75, 1.75, w)
+text(s, .6, 1.75 + h + .12, w, .4, "Overview: live map, water escaping now, action queue", 15, MUTED, align=PP_ALIGN.CENTER)
+text(s, 6.75, 1.75 + h + .12, w, .4, "Dispatch board: every job from alarm to repair", 15, MUTED, align=PP_ALIGN.CENTER)
+for i, label in enumerate(["Accounts and 3 roles", "Leak Lab drills", "Virtual sensor node", "Pipe-risk map", "English · हिन्दी · मराठी", "Light, dark, phone"]):
     x = .6 + i * 2.05
     box(s, x, 5.95, 1.92, .9, SOFT, LINE)
     text(s, x + .06, 5.95, 1.8, .9, label, 14.5, INK, True, PP_ALIGN.CENTER, MSO_ANCHOR.MIDDLE)
@@ -358,8 +359,9 @@ notes(s, "Switch to the live demo here if the jury allows.")
 
 # 10 ─ isolation
 s = head("From alarm to action", "Every plan shows the water saved and who pays for it")
-h = picture(s, crop("05-plans", (.15, .43, 1, .995)), .6, 1.75, 8.1)
-text(s, .6, 1.75 + h + .2, 8.1, .5, "Live product screen: two isolation plans against doing nothing", 15, MUTED, align=PP_ALIGN.CENTER)
+h = picture(s, crop("05-plans", (.062, .503, .99, .842)), .6, 1.75, 8.1)
+h2 = picture(s, crop("05-plans", (.228, .205, .775, .49)), .6, 1.75 + h + .2, 8.1)
+text(s, .6, 1.75 + h + h2 + .32, 8.1, .4, "Live screens: the valve plans, and the zone water balance behind the alarm", 14, MUTED, align=PP_ALIGN.CENTER)
 for i, (title, body) in enumerate([
     ("Two plans compared", "Close the whole zone, or only the pipes at the top suspect"),
     ("Checked before action", "The day is simulated again with those valves shut"),
@@ -372,6 +374,23 @@ for i, (title, body) in enumerate([
     text(s, 9.22, y + .5, 3.4, .65, body, 14, INK)
 notes(s, "A wrong automatic valve closure can cut water to a hospital. That is why approval is manual.")
 
+# 10b ─ residents
+s = head("People in the loop", "Residents report, sensors confirm")
+h = picture(s, crop("19-report", (.035, .08, .965, .875)), .6, 1.75, 6.0)
+picture(s, crop("22-residents", (.062, .14, .99, .84)), 6.75, 1.75, 6.0)
+text(s, .6, 1.75 + h + .12, 6.0, .4, "Public page: no account, three languages", 15, MUTED, align=PP_ALIGN.CENTER)
+text(s, 6.75, 1.75 + h + .12, 6.0, .4, "Control room: each report matched or flagged", 15, MUTED, align=PP_ALIGN.CENTER)
+for i, (title, body) in enumerate([
+    ("Matched", "A report in an alarmed zone is linked to that repair job"),
+    ("Unexplained", "No alarm? It may be a leak too small for the sensors, so someone checks"),
+    ("Told back", "The resident tracks a reference and sees which zones are off"),
+]):
+    x = .6 + i * 4.1
+    box(s, x, 5.7, 3.9, 1.25)
+    text(s, x + .22, 5.82, 3.5, .35, title, 18, TEAL, True)
+    text(s, x + .22, 6.2, 3.5, .7, body, 14, INK)
+notes(s, "This covers our weakest case: tiny leaks. The public page is also the cheapest sensor a city has.")
+
 # 11 ─ different
 s = head("What is different", "More than an alarm")
 table(s, .6, 1.75, 12.15, [
@@ -382,9 +401,10 @@ table(s, .6, 1.75, 12.15, [
     ["Suggests valves to close", "No", "No", "No", "Yes, re-simulated"],
     ["Shows who loses water", "No", "No", "No", "Yes"],
     ["Tells you which sensors to buy", "No", "No", "No", "Yes, measured per layout"],
-], [3.35, 2.1, 2.1, 2.1, 2.5], row_h=.62, size=16, highlight=4)
-box(s, .6, 6.2, 12.15, .75, SOFT)
-text(s, .85, 6.2, 11.8, .75, "We do not replace acoustic tools. We tell the team which few streets to take them to.", 19, INK, True, anchor=MSO_ANCHOR.MIDDLE)
+    ["Uses resident reports", "It is all it has", "No", "No", "Yes, matched to alarms"],
+], [3.35, 2.1, 2.1, 2.1, 2.5], row_h=.52, size=14, highlight=4)
+box(s, .6, 6.55, 12.15, .65, SOFT)
+text(s, .85, 6.55, 11.8, .65, "We do not replace acoustic tools. We tell the team which few streets to take them to.", 19, INK, True, anchor=MSO_ANCHOR.MIDDLE)
 notes(s, "Columns describe typical practice, not every product. Commercial leak platforms exist; our edge is the open, explainable alarm-to-valve loop and the sensor budget advice.")
 
 # 12 ─ sim to real
@@ -452,12 +472,12 @@ notes(s, "Timelines are our plan, subject to a utility partner. Do not promise t
 
 # 15 ─ close
 s = new(NAVY)
-box(s, -2.6, 2.6, 7.2, 7.2, RGBColor(9, 55, 76), shape=MSO_SHAPE.OVAL)
+box(s, -2.6, 2.6, 7.2, 7.2, RGBColor(27, 36, 54), shape=MSO_SHAPE.OVAL)
 text(s, .8, .8, 8, .35, "WHAT WE ASK FOR", 15, MINT, True)
 text(s, .8, 1.35, 8.6, 2.0, ["One district to pilot.", ("Its pipes, its readings, six months.", {"color": MINT})], 40, WHITE, True, spacing=1.15)
-text(s, .8, 3.65, 8.3, 1.2, "We bring the digital twin, the model, the control room and the test plan. The utility keeps every decision.", 21, RGBColor(190, 222, 230))
+text(s, .8, 3.65, 8.3, 1.2, "We bring the digital twin, the model, the control room and the test plan. The utility keeps every decision.", 21, RGBColor(196, 205, 224))
 text(s, .8, 5.5, 8, .6, "JalRakshak AI: every drop, accounted for.", 26, WHITE, True)
-text(s, .8, 6.4, 8, .5, "Team HackBots  ·  Devaansh Sharma, Nitin Singh  ·  Thank you", 17, RGBColor(143, 188, 198))
+text(s, .8, 6.4, 8, .5, "Team HackBots  ·  Devaansh Sharma, Nitin Singh  ·  Thank you", 17, RGBColor(140, 152, 176))
 qr = qrcode.make("https://github.com/dev-1067/waterAi", border=2)
 qr.save(ART / "qr.png")
 box(s, 9.9, 2.0, 2.75, 3.3, WHITE)

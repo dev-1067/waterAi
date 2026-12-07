@@ -1,7 +1,7 @@
 """Train the multi-task network (leak? which zone? which junction?) per sensor layout.
 
     python scripts/train.py                 # all layouts, comparison table
-    python scripts/train.py --layouts P20+DMA --epochs 60
+    python scripts/train.py --layouts P20+DMA --epochs 40
 
 Needs PyTorch (GPU optional). Splits are by simulated day, so no day appears in two splits.
 """
@@ -32,18 +32,21 @@ SEVERITY = [("tiny", 0.0002, 0.0015), ("small", 0.0015, 0.004), ("medium", 0.004
 
 
 class Model(nn.Module):
-    def __init__(self, n_in, n_junc, width=384):
+    """Encoder -> 2-layer GRU over the day's checks -> three answers per check (mirrored in app/nn.py)."""
+
+    def __init__(self, n_in, n_junc, width=192):
         super().__init__()
-        dims = [n_in, width, width, width]
-        self.fc = nn.ModuleList(nn.Linear(dims[i], dims[i + 1]) for i in range(3))
-        self.ln = nn.ModuleList(nn.LayerNorm(width) for _ in range(3))
+        self.inp, self.in_ln = nn.Linear(n_in, width), nn.LayerNorm(width)
+        self.gru = nn.GRU(width, width, 2, batch_first=True, dropout=0.15)
+        self.mix, self.mix_ln = nn.Linear(2 * width, width), nn.LayerNorm(width)
         self.det, self.zone, self.junc = nn.Linear(width, 1), nn.Linear(width, 10), nn.Linear(width, n_junc)
         self.drop = nn.Dropout(0.15)
 
-    def forward(self, x):
-        for fc, ln in zip(self.fc, self.ln):
-            x = self.drop(F.gelu(ln(fc(x)), approximate="tanh"))
-        return self.det(x)[:, 0], self.zone(x), self.junc(x)
+    def forward(self, x):                       # [days, checks, features]
+        a = F.gelu(self.in_ln(self.inp(x)), approximate="tanh")
+        h, _ = self.gru(self.drop(a))
+        h = self.drop(F.gelu(self.mix_ln(self.mix(torch.cat([a, h], -1))), approximate="tanh"))
+        return self.det(h)[..., 0], self.zone(h), self.junc(h)
 
 
 def labels(d, net):
@@ -104,29 +107,38 @@ def run(name, d, net, epochs, save):
     p, q = lay.observe(d["P"], d["Q"], rng)
     X = lay.features(p, q, d["base_p"], d["base_q"])
     n, c, f = X.shape
-    X = X.reshape(n * c, f)
     y, zone, junc, area = labels(d, net)
     order = np.random.default_rng(0).permutation(n)
     parts = {"train": order[: int(.70 * n)], "val": order[int(.70 * n): int(.85 * n)], "test": order[int(.85 * n):]}
-    rows = {k: (np.sort(v)[:, None] * c + np.arange(c)).reshape(-1) for k, v in parts.items()}
-    tr = rows["train"]
-    mean, std = X[tr].mean(0), X[tr].std(0) + 1e-6
+    parts["val"], parts["test"] = np.sort(parts["val"]), np.sort(parts["test"])
+    rows = {k: (v[:, None] * c + np.arange(c)).reshape(-1) for k, v in parts.items()}
+    tr = parts["train"]
+    mean = X[tr].reshape(-1, f).mean(0)
+    std = X[tr].reshape(-1, f).std(0) + 1e-6
 
     torch.manual_seed(0)
     model = Model(f, len(net.junctions)).to(DEV)
     Xt = torch.from_numpy((X - mean) / std).to(DEV)
-    yt = torch.from_numpy(y).to(DEV)
-    zt, jt = torch.from_numpy(zone).long().to(DEV), torch.from_numpy(junc).long().to(DEV)
-    opt = torch.optim.AdamW(model.parameters(), lr=1.5e-3, weight_decay=0.05)
-    batch = min(2048, max(64, len(tr) // 8))
-    sch = torch.optim.lr_scheduler.OneCycleLR(opt, 2.5e-3, total_steps=epochs * (len(tr) // batch), pct_start=0.1)
+    yt = torch.from_numpy(y.reshape(n, c)).to(DEV)
+    zt = torch.from_numpy(zone.reshape(n, c)).long().to(DEV)
+    jt = torch.from_numpy(junc.reshape(n, c)).long().to(DEV)
+    opt = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=0.05)
+    batch = min(512, max(32, len(tr) // 8))
+    steps = len(tr) // batch
+    sch = torch.optim.lr_scheduler.OneCycleLR(opt, 4e-3, total_steps=epochs * steps, pct_start=0.1)
     trt = torch.from_numpy(tr).to(DEV)
 
-    def predict(idx):
+    def predict(days):
+        """Flat per-check scores for the given days, in day order."""
         model.eval()
+        out = [[], [], []]
         with torch.no_grad():
-            d_, z_, j_ = model(Xt[torch.from_numpy(idx).to(DEV)])
-        return torch.sigmoid(d_).cpu().numpy(), z_.softmax(1).cpu().numpy(), j_.softmax(1).cpu().numpy()
+            for k in range(0, len(days), 2000):
+                d_, z_, j_ = model(Xt[torch.from_numpy(days[k:k + 2000]).to(DEV)])
+                for o, v_ in zip(out, (torch.sigmoid(d_), z_.softmax(-1), j_.softmax(-1))):
+                    o.append(v_.cpu().numpy())
+        pr, zp, jp = (np.concatenate(o) for o in out)
+        return pr.reshape(-1), zp.reshape(-1, zp.shape[-1]), jp.reshape(-1, jp.shape[-1])
 
     history, best, best_state = [], -1, None
     v = rows["val"]
@@ -134,35 +146,37 @@ def run(name, d, net, epochs, save):
         model.train()
         perm = trt[torch.randperm(len(trt), device=DEV)]
         total = 0.0
-        for s in range(len(tr) // batch):
+        for s in range(steps):
             i = perm[s * batch:(s + 1) * batch]
-            dl, zl, jl = model(Xt[i])
+            x = Xt[i]
+            dl, zl, jl = model(x + 0.03 * torch.randn_like(x))
             leak = zt[i] >= 0
             loss = F.binary_cross_entropy_with_logits(dl, yt[i])
             loss = loss + F.cross_entropy(zl[leak], zt[i][leak]) + 0.4 * F.cross_entropy(jl[leak], jt[i][leak])
             opt.zero_grad()
             loss.backward()
+            nn.utils.clip_grad_norm_(model.parameters(), 2.0)
             opt.step()
             sch.step()
             total += loss.item()
-        pr, zp, jp = predict(v)
+        pr, zp, jp = predict(parts["val"])
         lk = y[v] == 1
         acc = float(((pr >= .5) == lk).mean())
         zacc = float((zp[lk].argmax(1) == zone[v][lk]).mean())
-        history.append({"epoch": ep, "loss": round(total / (len(tr) // batch), 4), "val_detect": round(acc, 4), "val_zone": round(zacc, 4)})
+        history.append({"epoch": ep, "loss": round(total / steps, 4), "val_detect": round(acc, 4), "val_zone": round(zacc, 4)})
         if acc + zacc > best:
             best, best_state = acc + zacc, {k: t.detach().clone() for k, t in model.state_dict().items()}
-        if ep % 5 == 0 or ep == 1:
+        if ep % 4 == 0 or ep == 1:
             print(f"  [{name}] epoch {ep:3d} loss {history[-1]['loss']:.3f} val detect {acc:.4f} zone {zacc:.4f}", flush=True)
     model.load_state_dict(best_state)
 
     # threshold chosen on validation only
-    pr, _, _ = predict(v)
+    pr, _, _ = predict(parts["val"])
     thr = float(max(np.linspace(.2, .8, 61), key=lambda t: ((pr >= t) == (y[v] == 1)).mean()))
     t = rows["test"]
-    pr, zp, jp = predict(t)
+    pr, zp, jp = predict(parts["test"])
     test = score(pr, zp, jp, y[t], zone[t], junc[t], area[t], thr)
-    result = {"layout": name, "pressure_loggers": len(lay.sensors), "flow_meters": len(lay.meters),
+    result = {"model": "A recurrent network (GRU) that remembers earlier readings.", "layout": name, "pressure_loggers": len(lay.sensors), "flow_meters": len(lay.meters),
               "features": f, "epochs": epochs, "threshold": thr, "days": int(n),
               "train_days": len(parts["train"]), "test_days": len(parts["test"]), "test": test}
     print(f"  [{name}] TEST detect {test['single_check']['accuracy']:.4f} zone {test['zone_top1']:.4f} "
@@ -171,25 +185,30 @@ def run(name, d, net, epochs, save):
     if save:
         sd = {k: v.cpu().numpy() for k, v in model.state_dict().items()}
         out = {"mean": mean, "std": std}
-        for i in range(3):
-            out[f"w{i}"], out[f"b{i}"] = sd[f"fc.{i}.weight"], sd[f"fc.{i}.bias"]
-            out[f"g{i}"], out[f"o{i}"] = sd[f"ln.{i}.weight"], sd[f"ln.{i}.bias"]
+        for ours, theirs in (("in", "inp"), ("mix", "mix")):
+            out[f"{ours}_w"], out[f"{ours}_b"] = sd[f"{theirs}.weight"], sd[f"{theirs}.bias"]
+            out[f"{ours}_g"], out[f"{ours}_o"] = sd[f"{ours}_ln.weight"], sd[f"{ours}_ln.bias"]
+        for i in range(2):
+            out[f"gru_wi{i}"], out[f"gru_wh{i}"] = sd[f"gru.weight_ih_l{i}"], sd[f"gru.weight_hh_l{i}"]
+            out[f"gru_bi{i}"], out[f"gru_bh{i}"] = sd[f"gru.bias_ih_l{i}"], sd[f"gru.bias_hh_l{i}"]
         for h in ("det", "zone", "junc"):
             out[f"{h}_w"], out[f"{h}_b"] = sd[f"{h}.weight"], sd[f"{h}.bias"]
         path = ROOT / "models" / f"{name.replace('+', '_')}.npz"
         np.savez_compressed(path, **out)
         # NumPy inference must match PyTorch before we ship it.
-        a = NumpyNet(path)(X[t[:500]])
-        assert np.abs(a[0] - pr[:500]).max() < 1e-3 and np.abs(a[1] - zp[:500]).max() < 1e-3, "export mismatch"
+        a = NumpyNet(path)(X[parts["test"][:200]])
+        m = 200 * c
+        assert np.abs(a[0].reshape(-1) - pr[:m]).max() < 1e-3 and np.abs(a[1].reshape(m, -1) - zp[:m]).max() < 1e-3, "export mismatch"
         # stress tests on the test days
-        ti = np.sort(parts["test"])
+        ti = parts["test"]
         stress = {}
         for label, noise, dead in (("double_noise", 2.0, None), ("one_logger_dead", 1.0, 3)):
             p2, q2 = lay.observe(d["P"][ti], d["Q"][ti], np.random.default_rng(11), noise)
             if dead is not None:
                 p2[:, :, dead] = d["base_p"][:, lay.p_idx[dead]]
-            x2 = lay.features(p2, q2, d["base_p"], d["base_q"]).reshape(len(ti) * c, f)
+            x2 = lay.features(p2, q2, d["base_p"], d["base_q"])
             pr2, zp2, jp2 = NumpyNet(path)(x2)
+            pr2, zp2, jp2 = pr2.reshape(-1), zp2.reshape(len(ti) * c, -1), jp2.reshape(len(ti) * c, -1)
             s = score(pr2, zp2, jp2, y[t], zone[t], junc[t], area[t], thr)
             stress[label] = {"detect": s["single_check"]["accuracy"], "zone_top1": s["zone_top1"]}
         result["stress"] = stress
@@ -200,7 +219,7 @@ def run(name, d, net, epochs, save):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--layouts", nargs="*", default=list(LAYOUTS))
-    ap.add_argument("--epochs", type=int, default=40)
+    ap.add_argument("--epochs", type=int, default=24)
     a = ap.parse_args()
     d = dict(np.load(ROOT / "data" / "days.npz"))
     net = Net()

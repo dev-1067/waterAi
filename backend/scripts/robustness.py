@@ -52,7 +52,8 @@ if __name__ == "__main__":
                 lay = Layout(net, name)
                 p, q = lay.observe(P, Q, np.random.default_rng(3))
                 x = lay.features(p, q, base_p, base_q)
-                prob, zp, _ = Model(ROOT / "models" / f"{name.replace('+', '_')}.npz")(x.reshape(-1, x.shape[-1]))
+                prob, zp, _ = Model(ROOT / "models" / f"{name.replace('+', '_')}.npz")(x)
+                prob, zp = prob.reshape(-1), zp.reshape(-1, zp.shape[-1])
                 a = active.reshape(-1)
                 res = {"detect": float(((prob >= m["threshold"]) == a).mean()),
                        "zone_top1": float((zp.argmax(1)[a] == zone.reshape(-1)[a]).mean())}

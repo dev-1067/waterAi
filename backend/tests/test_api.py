@@ -56,7 +56,8 @@ def test_health_and_public(client):
     assert 0.5 < p["detect_accuracy"] <= 1 and len(p["topology"]["nodes"]) == 97
 
 
-@pytest.mark.parametrize("path", ["/api/topology", "/api/metrics", "/api/incidents", "/api/dashboard", "/api/events", "/api/settings"])
+@pytest.mark.parametrize("path", ["/api/topology", "/api/metrics", "/api/incidents", "/api/dashboard", "/api/events", "/api/settings",
+                                  "/api/analytics", "/api/criticality", "/api/crews", "/api/reports"])
 def test_pages_need_a_session(client, admin, path):
     assert client.get(path).status_code == 401
     assert client.get(path, headers=admin).status_code == 200
@@ -120,8 +121,9 @@ def test_incident_workflow_and_roles(client, admin, operator, viewer):
         r = client.post(url, json={"action": action, "plan": "zone" if action == "approve" else None}, headers=operator)
         assert r.status_code == 200 and r.json()["status"] == status, (action, r.text)
     assert client.post(url, json={"action": "note", "text": ""}, headers=operator).status_code == 400
-    r = client.post(url, json={"action": "assign", "text": "=HACK()"}, headers=operator)
-    assert r.json()["assignee"] == "=HACK()"
+    assert client.post(url, json={"action": "assign", "text": "=HACK()"}, headers=operator).status_code == 400
+    assert client.post(url, json={"action": "assign", "text": "Crew B"}, headers=operator).json()["assignee"] == "Crew B"
+    db.execute("UPDATE incidents SET assignee='=HACK()' WHERE id=?", (iid,))
     csv = client.get("/api/incidents.csv", headers=viewer).text
     assert "'=HACK()" in csv
     assert client.delete(f"/api/incidents/{iid}", headers=operator).status_code == 403
@@ -189,8 +191,114 @@ def test_features_are_causal():
     assert np.allclose(first[:6], second[:6]) and not np.allclose(first[6:], second[6:])
 
 
+def test_model_is_causal():
+    """The answer for a check must not change when later readings change."""
+    svc = state["svc"]
+    lay, model = svc.layout("P20+DMA")
+    x = np.random.default_rng(0).normal(0, 1, (11, len(model.w["mean"]))).astype(np.float32)
+    x2 = x.copy()
+    x2[6:] += 3
+    a, b = model(x), model(x2)
+    assert np.allclose(a[0][:6], b[0][:6]) and np.allclose(a[1][:6], b[1][:6]) and not np.allclose(a[1][6:], b[1][6:])
+    batch = model(np.stack([x, x2]))
+    assert np.allclose(batch[0][0], a[0], atol=1e-5) and np.allclose(batch[0][1], b[0], atol=1e-5)
+
+
 def test_dashboard_served_and_no_path_escape(client):
     assert "JalRakshak" in client.get("/").text
     assert "JalRakshak" in client.get("/app/incidents").text
     assert client.get("/api/nothing").status_code == 404
     assert "def " not in client.get("/%2e%2e/%2e%2e/backend/app/db.py").text
+
+
+# ----------------------------------------------------------- residents
+def test_resident_report_links_to_the_alarm(client, operator, viewer):
+    state["hits"].clear()
+    r = big_leak(client, operator)
+    zone_junction = r["truth"]["leak"]
+    filed = client.post("/api/public/report", json={"kind": "leak", "junction": zone_junction, "note": "Road is wet"}).json()
+    assert filed["ref"].startswith("JR-") and filed["matched"]
+    assert client.get(f"/api/public/report/{filed['ref'].lower()}").json()["status"] == "linked"
+    inc = client.get(f"/api/incidents/{r['incident_id']}", headers=viewer).json()
+    assert inc["reports"] and inc["crew_order"]
+    url = f"/api/incidents/{r['incident_id']}/action"
+    client.post(url, json={"action": "approve", "plan": "zone"}, headers=operator)
+    status = client.get("/api/public/status").json()
+    assert status["zones"][r["alarm"]["zone"]]["state"] in ("shutoff planned", "supply off")
+    plan = next(p for p in r["alarm"]["plans"] if p["kind"] == "zone")
+    assert set(plan["cut_off"]) <= set(status["junctions"])
+    client.post(url, json={"action": "isolate"}, headers=operator)
+    client.post(url, json={"action": "repair"}, headers=operator)
+    assert client.get(f"/api/public/report/{filed['ref']}").json()["status"] == "closed"
+
+
+def test_resident_report_input_and_limit(client, operator):
+    state["hits"].clear()
+    assert client.post("/api/public/report", json={"kind": "leak", "junction": "nowhere"}).status_code == 400
+    assert client.post("/api/public/report", json={"kind": "fire", "junction": "35"}).status_code == 422
+    assert client.post("/api/public/report", json={"kind": "leak", "junction": "35", "note": "x" * 500}).status_code == 422
+    codes = [client.post("/api/public/report", json={"kind": "dirty_water", "junction": "35"}).status_code for _ in range(8)]
+    assert codes[-1] == 429
+    assert client.get("/api/public/report/JR-000000").status_code == 404
+    rid = client.get("/api/reports", headers=operator).json()[0]["id"]
+    assert client.post(f"/api/reports/{rid}/close", headers=operator).status_code == 200
+
+
+# --------------------------------------------------- crews and insights
+def test_crews(client, admin, operator, viewer):
+    assert client.post("/api/crews", json={"name": "Crew D", "base_zone": 2}, headers=operator).status_code == 403
+    assert client.post("/api/crews", json={"name": "Crew D", "base_zone": 2}, headers=admin).status_code == 200
+    assert client.post("/api/crews", json={"name": "Crew D", "base_zone": 2}, headers=admin).status_code == 400
+    assert client.post("/api/crews", json={"name": "=bad", "base_zone": 2}, headers=admin).status_code == 422
+    crew = next(c for c in client.get("/api/crews", headers=viewer).json() if c["name"] == "Crew D")
+    assert client.patch(f"/api/crews/{crew['id']}", json={"on_duty": False}, headers=operator).status_code == 200
+    iid = big_leak(client, operator)["incident_id"]
+    assert client.post(f"/api/incidents/{iid}/action", json={"action": "assign", "text": "Crew D"}, headers=operator).status_code == 400
+
+
+def test_analytics_and_criticality(client, viewer):
+    a = client.get("/api/analytics", headers=viewer).json()
+    assert len(a["weeks"]) == 8 and a["saved_litres"] > 0 and a["person_days"] == a["saved_litres"] / a["litres_per_person"]
+    assert a["response"][0]["median_minutes"] is not None
+    c = client.get("/api/criticality", headers=viewer).json()
+    assert len(c) == len(state["svc"].net.links) and c[0]["demand_share"] >= c[-1]["demand_share"]
+
+
+def test_evidence_matches_the_alarm(client, operator):
+    r = big_leak(client, operator, save=False)
+    a = r["alarm"]
+    row = next(t for t in r["timeline"] if t["hour"] == a["hour"])
+    assert max(range(10), key=lambda z: row["zone_excess"][z]) == a["zone"]
+    assert a["flow_lps"] > 25 and a["priority"] in ("P1", "P2") and len(a["loggers_down"]) == 3
+
+
+def test_system_and_backup(client, admin, operator):
+    assert client.get("/api/system", headers=operator).status_code == 403
+    s = client.get("/api/system", headers=admin).json()
+    assert s["database"]["integrity"] == "ok" and s["database"]["journal"] == "wal" and s["database"]["schema_version"] == len(db.MIGRATIONS)
+    b = client.get("/api/system/backup", headers=admin)
+    assert b.status_code == 200 and b.content.startswith(b"SQLite format 3")
+
+
+def test_two_operators_cannot_both_approve(client, operator):
+    from concurrent.futures import ThreadPoolExecutor
+    iid = big_leak(client, operator)["incident_id"]
+    with ThreadPoolExecutor(8) as pool:
+        codes = list(pool.map(lambda _: client.post(f"/api/incidents/{iid}/action", json={"action": "approve", "plan": "zone"},
+                                                    headers=operator).status_code, range(8)))
+    assert codes.count(200) == 1 and codes.count(409) == 7
+
+
+def test_old_database_is_migrated(tmp_path, monkeypatch):
+    import sqlite3
+    old = tmp_path / "old.db"
+    con = sqlite3.connect(old)
+    con.executescript(db.MIGRATIONS[0])
+    con.execute("INSERT INTO incidents(created,status,zone,confidence,detected_hour,saved_litres,affected,data) VALUES(1,'detected',0,1,4,1,0,'{}')")
+    con.commit()
+    con.close()
+    monkeypatch.setattr(db, "DB_PATH", old)
+    db.init()
+    row = db.one("SELECT * FROM incidents")
+    assert row["priority"] == "P2" and row["sample"] == 0
+    db.init()          # running it twice changes nothing

@@ -8,13 +8,17 @@
   "zone_top1": 0.9641047120418849
  },
  "Random forest": {
-  "detect": 0.9524848484848485,
+  "detect": 0.9525,
   "zone_top1": 0.9565235602094241
  },
- "JalRakshak multi-task network": {
+ "Neural network without memory": {
   "detect": 0.9710606060606061,
   "zone_top1": 0.968
  },
- "inference_ms": 0.9573630001978017,
+ "JalRakshak (memory network)": {
+  "detect": 0.978560606060606,
+  "zone_top1": 0.9799371727748691
+ },
+ "inference_ms": 1.6413204997661524,
  "note": "Baselines fitted on 60,000 training rows; all scored on the same held-out test days."
 }
