@@ -1,60 +1,84 @@
 # JalRakshak AI
 
-AI-powered leak detection, localization, and auto-isolation for urban water
-distribution networks. Built for the TiH Hackathon (Physical AI: From
-Simulation to Reality), E-Summit'26, IIT Bombay - **AI in Water
-Management** track.
+**Find the leak. Close the right valves. Before it becomes a burst.**
 
-Everything here runs against a real hydraulic simulation (EPANET/WNTR,
-Net3 benchmark network) and real trained ML models - there is no mocked
-data anywhere in the stack. See `docs/concept_note_draft.md` for the full
-writeup, including honest (not inflated) model accuracy numbers.
+Leak detection, location and isolation planning for city water networks.
+Built by team HackBots for the TiH Physical AI Hackathon, IIT Bombay (track: AI in Water Management).
 
-## Running it locally (Windows/Mac/Linux)
+![Dashboard](docs/screens/dashboard.png)
 
-### Backend
+## What it does
+
+1. **Detects** a leak from pressure loggers and district flow meters, read every two hours.
+2. **Locates** it: the zone, and the five most likely junctions.
+3. **Confirms** with a second abnormal check before raising an alarm.
+4. **Plans** the isolation, re-simulates it, and shows the water saved and who would lose supply.
+5. **Leaves the decision to a person**, with an incident record, crew message (English, Hindi, Marathi) and audit trail.
+
+## Results (simulation only)
+
+Scored on 6,000 simulated days that were not used in training. Default layout: 20 pressure loggers, 27 flow meters.
+
+| Measure | Result |
+|---|---|
+| Leak / no leak accuracy (single check) | 97.1% (precision 99.1%, recall 92.8%) |
+| With the two-check alarm rule | precision 99.7%, recall 78.9% |
+| Leak events caught | 95.4% |
+| Right zone, first guess | 96.8% |
+| Exact junction in top five (of 92) | 94.1% |
+
+**Compared with simpler methods** on the same inputs and test days (leak / no leak): threshold alarm 86.4%, logistic regression 92.9%, random forest 95.2%, this network 97.1%.
+
+**Sensor layouts:** with the same 10 pressure loggers, adding district flow meters raises zone accuracy from 66.0% to 96.9%.
+
+**Limits:** nothing here has been validated on a real pipeline. Tiny leaks are flagged 56.7% of the time. When demand is three times less predictable than in training, detection falls to 66.0%.
+
+## Run it
+
+Needs Python 3.12 and Node 20 or newer.
 
 ```bash
-cd backend
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-# Mac/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+# Windows: .venv\Scripts\activate     Mac/Linux: source .venv/bin/activate
+pip install -r backend/requirements.txt
+cd frontend && npm install && npm run build && cd ../backend
+python run.py
 ```
 
-### Frontend
+Open http://127.0.0.1:8400 and use one of the demo account buttons (admin, operator, viewer), or create your own. The trained models are included. The demo accounts are for local use: remove them before putting this on a network.
+
+## Test it
 
 ```bash
-cd frontend
-npm install
-npm run dev
+pip install -r backend/requirements-dev.txt
+cd backend
+python -m pytest -q          # API, database and model tests
+python tests/e2e.py          # clicks through every page in Google Chrome
 ```
 
-Open http://localhost:5173, create an account, and explore. The venv and
-node_modules folders are excluded from this archive since they're large
-and machine-specific - the commands above regenerate them.
-
-## Regenerating the dataset / retraining models (optional)
+## Retrain from scratch (optional)
 
 ```bash
 cd backend
-python scripts/generate_dataset.py --scenarios 10000 --workers 4
-python scripts/train_models.py
-python scripts/analyze_detectability.py
+python scripts/generate.py       # 40,000 simulated days
+python scripts/train.py          # needs PyTorch; GPU optional
+python scripts/robustness.py     # demand stress tests
+python scripts/baselines.py      # comparison with simpler methods
 ```
 
-Trained models are already included in `backend/models/` so this step is
-optional unless you want to reproduce training from scratch.
-
-## Project layout
+## Layout
 
 ```
-backend/app/            FastAPI app: network sim, feature engineering, auth, API
-backend/scripts/        Dataset generation + training scripts
-backend/models/         Trained models + honest metrics reports (JSON)
-backend/data/           Generated training/val/test CSVs + generalization sets
-frontend/src/           React + Tailwind dashboard (landing, auth, ops dashboard)
-docs/concept_note_draft.md   Hackathon concept note draft
-video/out_1080p.mp4     Recorded demo walkthrough
+backend/app/        hydraulics, features, NumPy inference, database, FastAPI
+backend/scripts/    data generation, training, stress tests, baselines
+backend/models/     trained weights and measured results
+backend/tests/      API tests and browser end-to-end test
+frontend/src/       React console (landing, sign-in, operations, admin)
+submission/         pitch deck and abstract
+video/              script that records the narrated demo
+docs/round1/        the round 1 concept note (older model and numbers)
 ```
+
+## Data note
+
+The network is EPANET's Net3 example, a research benchmark, not a real city. All readings, leaks and incidents are simulated.

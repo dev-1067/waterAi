@@ -1,0 +1,20 @@
+{
+ "Threshold alarm": {
+  "detect": 0.8643939393939394,
+  "zone_top1": null
+ },
+ "Logistic regression": {
+  "detect": 0.9291515151515152,
+  "zone_top1": 0.9641047120418849
+ },
+ "Random forest": {
+  "detect": 0.9524848484848485,
+  "zone_top1": 0.9565235602094241
+ },
+ "JalRakshak multi-task network": {
+  "detect": 0.9710606060606061,
+  "zone_top1": 0.968
+ },
+ "inference_ms": 0.9573630001978017,
+ "note": "Baselines fitted on 60,000 training rows; all scored on the same held-out test days."
+}

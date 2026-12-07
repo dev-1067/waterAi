@@ -1,0 +1,14 @@
+pytest
+httpx
+playwright
+# training and baselines only
+torch
+scikit-learn
+# deck and demo video only
+python-pptx
+matplotlib
+pillow
+qrcode
+edge-tts
+imageio-ffmpeg
+httpx2
